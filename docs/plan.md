@@ -226,7 +226,9 @@ Interface **en français**. Thème clair : plus tard.
 - Animations, tailles et espacements exacts, dans l'esprit des maquettes.
 - Tests : logique pure (analyse de commandes, dates, calcul, fusion de conflits) testée unitairement ; le reste, à la main.
 
-## 8. Découpage proposé (détaillé dans le plan d'implémentation)
+## 8. Découpage proposé
+
+Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. Étape 1 : [`etape-1-socle.md`](etape-1-socle.md).
 
 1. **Socle** : projet Tauri, fenêtre overlay, raccourci et `--toggle`, single instance, barre système, disposition B, palette vide, design system.
 2. **Comptes et paramètres** : Firebase Auth (email + Google en boucle locale), trousseau, onglet Paramètres, synchro Firestore.
