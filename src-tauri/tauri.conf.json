@@ -12,9 +12,18 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Quartz",
-        "width": 800,
-        "height": 600
+        "width": 1344,
+        "height": 810,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "shadow": false,
+        "center": true
       }
     ],
     "security": {
