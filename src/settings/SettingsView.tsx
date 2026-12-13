@@ -49,8 +49,9 @@ function WaylandHelpBlock({ compositor }: { compositor: api.SessionInfo["composi
   return (
     <div className="flex max-w-xl flex-col gap-2 py-3">
       <p className="text-sm text-q-text">
-        Wayland ne permet pas à Quartz d'enregistrer un raccourci global. Associez « quartz --toggle » à un raccourci
-        de {help.title} :
+        Wayland ne permet pas à Quartz d'enregistrer un raccourci global. Associez{" "}
+        <code className="whitespace-nowrap rounded bg-q-bg px-1 text-xs">quartz --toggle</code> à un raccourci de{" "}
+        {help.title} :
       </p>
       <ul className="list-disc pl-5 text-xs text-q-text-2">
         {help.steps.map((s) => (

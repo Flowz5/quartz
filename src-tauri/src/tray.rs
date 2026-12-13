@@ -1,10 +1,11 @@
-use tauri::AppHandle;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter};
 
 use crate::overlay;
 
 const SHOW_ID: &str = "show";
+const SETTINGS_ID: &str = "settings";
 const QUIT_ID: &str = "quit";
 
 fn show(app: &AppHandle) {
@@ -17,8 +18,9 @@ fn show(app: &AppHandle) {
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, SHOW_ID, "Afficher Quartz", true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, SETTINGS_ID, "Paramètres", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, QUIT_ID, "Quitter", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+    let menu = Menu::with_items(app, &[&show_item, &settings_item, &quit_item])?;
 
     let mut builder = TrayIconBuilder::with_id("quartz")
         .tooltip("Quartz")
@@ -26,6 +28,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             SHOW_ID => show(app),
+            SETTINGS_ID => {
+                show(app);
+                if let Err(e) = app.emit("open-section", "settings") {
+                    eprintln!("Ouverture des paramètres impossible : {e}");
+                }
+            }
             QUIT_ID => app.exit(0),
             _ => {}
         })
