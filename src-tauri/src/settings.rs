@@ -130,6 +130,18 @@ pub fn set_autostart(app: AppHandle, value: bool) -> Result<MachineSettings, Str
 }
 
 #[tauri::command]
+pub fn set_paths(
+    app: AppHandle,
+    vault_path: Option<String>,
+    projects_dir: Option<String>,
+) -> Result<MachineSettings, String> {
+    update(&app, |s| {
+        s.vault_path = vault_path;
+        s.projects_dir = projects_dir;
+    })
+}
+
+#[tauri::command]
 pub fn set_hide_on_blur(app: AppHandle, value: bool) -> Result<MachineSettings, String> {
     update(&app, |s| s.hide_on_blur = value)
 }

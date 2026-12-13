@@ -18,6 +18,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -75,6 +76,7 @@ pub fn run() {
             settings::get_machine_settings,
             settings::set_hide_on_blur,
             settings::set_autostart,
+            settings::set_paths,
             session::session_info,
             shortcut::set_shortcut
         ])
