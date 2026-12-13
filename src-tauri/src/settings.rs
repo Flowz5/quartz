@@ -2,6 +2,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_store::StoreExt;
 
 const STORE_FILE: &str = "settings.json";
@@ -88,6 +89,34 @@ pub fn get_machine_settings(state: State<SettingsState>) -> MachineSettings {
     state.0.lock().map(|g| g.clone()).unwrap_or_default()
 }
 
+/// Valeur de démarrage automatique à appliquer au premier lancement (activé par défaut,
+/// sauf en build de debug pour ne pas inscrire un binaire de développement).
+pub fn initial_autostart(first_run: bool, debug_build: bool) -> Option<bool> {
+    first_run.then_some(!debug_build)
+}
+
+fn apply_autostart(app: &AppHandle, value: bool) -> Result<(), String> {
+    let launcher = app.autolaunch();
+    let result = if value { launcher.enable() } else { launcher.disable() };
+    result.map_err(|e| format!("Démarrage automatique impossible à régler : {e}"))
+}
+
+/// Au premier lancement, applique et sauvegarde le réglage par défaut.
+pub fn init_autostart(app: &AppHandle, first_run: bool) {
+    if let Some(value) = initial_autostart(first_run, cfg!(debug_assertions)) {
+        let result = apply_autostart(app, value).and_then(|_| update(app, |s| s.autostart = value));
+        if let Err(e) = result {
+            eprintln!("{e}");
+        }
+    }
+}
+
+#[tauri::command]
+pub fn set_autostart(app: AppHandle, value: bool) -> Result<MachineSettings, String> {
+    apply_autostart(&app, value)?;
+    update(&app, |s| s.autostart = value)
+}
+
 #[tauri::command]
 pub fn set_hide_on_blur(app: AppHandle, value: bool) -> Result<MachineSettings, String> {
     update(&app, |s| s.hide_on_blur = value)
@@ -120,6 +149,18 @@ mod tests {
     #[test]
     fn champ_inconnu_ignore() {
         assert_eq!(parse_settings(Some(json!({ "foo": 1 }))).0, MachineSettings::default());
+    }
+    #[test]
+    fn premier_lancement_release() {
+        assert_eq!(initial_autostart(true, false), Some(true));
+    }
+    #[test]
+    fn premier_lancement_debug() {
+        assert_eq!(initial_autostart(true, true), Some(false));
+    }
+    #[test]
+    fn lancements_suivants() {
+        assert_eq!(initial_autostart(false, false), None);
     }
     #[test]
     fn defauts() {

@@ -16,6 +16,10 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--hidden"]),
+        ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -25,8 +29,9 @@ pub fn run() {
                     eprintln!("Effet acrylique indisponible : {e}");
                 }
             }
-            let (machine, _first_run) = settings::load(app.handle());
+            let (machine, first_run) = settings::load(app.handle());
             app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
+            settings::init_autostart(app.handle(), first_run);
             tray::create(app.handle())?;
             let wanted = shortcut::effective_shortcut(
                 settings::current(app.handle()).shortcut.as_deref(),
@@ -67,6 +72,7 @@ pub fn run() {
             overlay::hide_overlay,
             settings::get_machine_settings,
             settings::set_hide_on_blur,
+            settings::set_autostart,
             shortcut::set_shortcut
         ])
         .run(tauri::generate_context!())
