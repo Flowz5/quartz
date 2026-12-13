@@ -61,13 +61,21 @@ pub fn load(app: &AppHandle) -> (MachineSettings, bool) {
 
 pub fn save(app: &AppHandle, s: &MachineSettings) -> Result<(), String> {
     let store = app.store(STORE_FILE).map_err(|e| e.to_string())?;
-    store.set(STORE_KEY, serde_json::to_value(s).map_err(|e| e.to_string())?);
+    store.set(
+        STORE_KEY,
+        serde_json::to_value(s).map_err(|e| e.to_string())?,
+    );
     store.save().map_err(|e| e.to_string())
 }
 
 /// Modifie les réglages en mémoire et les sauvegarde. Renvoie les réglages à jour.
-pub fn update(app: &AppHandle, f: impl FnOnce(&mut MachineSettings)) -> Result<MachineSettings, String> {
-    let state = app.try_state::<SettingsState>().ok_or("Réglages non chargés")?;
+pub fn update(
+    app: &AppHandle,
+    f: impl FnOnce(&mut MachineSettings),
+) -> Result<MachineSettings, String> {
+    let state = app
+        .try_state::<SettingsState>()
+        .ok_or("Réglages non chargés")?;
     let mut guard = state.0.lock().map_err(|e| e.to_string())?;
     let mut next = guard.clone();
     f(&mut next);
@@ -97,7 +105,11 @@ pub fn initial_autostart(first_run: bool, debug_build: bool) -> Option<bool> {
 
 fn apply_autostart(app: &AppHandle, value: bool) -> Result<(), String> {
     let launcher = app.autolaunch();
-    let result = if value { launcher.enable() } else { launcher.disable() };
+    let result = if value {
+        launcher.enable()
+    } else {
+        launcher.disable()
+    };
     result.map_err(|e| format!("Démarrage automatique impossible à régler : {e}"))
 }
 
@@ -133,7 +145,10 @@ mod tests {
     }
     #[test]
     fn objet_vide_valeurs_par_defaut() {
-        assert_eq!(parse_settings(Some(json!({}))), (MachineSettings::default(), false));
+        assert_eq!(
+            parse_settings(Some(json!({}))),
+            (MachineSettings::default(), false)
+        );
     }
     #[test]
     fn champs_partiels() {
@@ -144,11 +159,17 @@ mod tests {
     }
     #[test]
     fn champ_de_mauvais_type_donne_les_defauts() {
-        assert_eq!(parse_settings(Some(json!({ "autostart": "oui" }))).0, MachineSettings::default());
+        assert_eq!(
+            parse_settings(Some(json!({ "autostart": "oui" }))).0,
+            MachineSettings::default()
+        );
     }
     #[test]
     fn champ_inconnu_ignore() {
-        assert_eq!(parse_settings(Some(json!({ "foo": 1 }))).0, MachineSettings::default());
+        assert_eq!(
+            parse_settings(Some(json!({ "foo": 1 }))).0,
+            MachineSettings::default()
+        );
     }
     #[test]
     fn premier_lancement_release() {

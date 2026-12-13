@@ -1,5 +1,7 @@
+mod hyprland;
 mod launch;
 mod overlay;
+mod session;
 mod settings;
 mod shortcut;
 mod tray;
@@ -73,6 +75,7 @@ pub fn run() {
             settings::get_machine_settings,
             settings::set_hide_on_blur,
             settings::set_autostart,
+            session::session_info,
             shortcut::set_shortcut
         ])
         .run(tauri::generate_context!())
