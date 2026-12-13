@@ -1,6 +1,7 @@
 mod launch;
 mod overlay;
 mod shortcut;
+mod tray;
 
 use tauri::WindowEvent;
 #[cfg(windows)]
@@ -30,6 +31,7 @@ pub fn run() {
                     eprintln!("Effet acrylique indisponible : {e}");
                 }
             }
+            tray::create(app.handle())?;
             shortcut::register(app.handle())?;
             let args: Vec<String> = std::env::args().collect();
             if let Err(e) = launch::on_first_launch(app.handle(), &args) {
