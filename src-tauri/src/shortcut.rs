@@ -39,10 +39,10 @@ pub fn register(app: &AppHandle, shortcut: &str) -> Result<(), String> {
     }
     app.global_shortcut()
         .on_shortcut(shortcut, |app, _shortcut, event| {
-            if event.state() == ShortcutState::Pressed {
-                if let Err(e) = overlay::toggle(app) {
-                    eprintln!("Bascule de l'overlay impossible : {e}");
-                }
+            if event.state() == ShortcutState::Pressed
+                && let Err(e) = overlay::toggle(app)
+            {
+                eprintln!("Bascule de l'overlay impossible : {e}");
             }
         })
         .map_err(|e| e.to_string())

@@ -10,6 +10,7 @@ use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    session::apply_dmabuf_workaround();
     tauri::Builder::default()
         // Doit rester le premier plugin enregistré.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -24,7 +25,6 @@ pub fn run() {
             Some(vec!["--hidden"]),
         ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             #[cfg(windows)]
             if let Some(win) = app.get_webview_window(overlay::MAIN) {

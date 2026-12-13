@@ -69,6 +69,26 @@ pub fn session_info() -> SessionInfo {
     }
 }
 
+/// WebKitGTK + pilote NVIDIA : écran blanc possible avec le rendu DMA-BUF.
+/// On désactive ce rendu sauf si l'utilisateur a déjà choisi lui-même.
+pub fn needs_dmabuf_workaround(nvidia_present: bool, already_set: bool) -> bool {
+    nvidia_present && !already_set
+}
+
+/// À appeler au tout début de `run()`, avant le moindre thread.
+#[cfg(target_os = "linux")]
+pub fn apply_dmabuf_workaround() {
+    const VAR: &str = "WEBKIT_DISABLE_DMABUF_RENDERER";
+    let nvidia = std::path::Path::new("/proc/driver/nvidia").exists();
+    if needs_dmabuf_workaround(nvidia, std::env::var_os(VAR).is_some()) {
+        // SAFETY : appelé avant la création de tout thread (début de `run`).
+        unsafe { std::env::set_var(VAR, "1") };
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn apply_dmabuf_workaround() {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -88,6 +108,18 @@ mod tests {
     #[test]
     fn rien() {
         assert!(!is_wayland(None, None));
+    }
+    #[test]
+    fn nvidia_sans_variable() {
+        assert!(needs_dmabuf_workaround(true, false));
+    }
+    #[test]
+    fn nvidia_variable_deja_definie() {
+        assert!(!needs_dmabuf_workaround(true, true));
+    }
+    #[test]
+    fn sans_nvidia() {
+        assert!(!needs_dmabuf_workaround(false, false));
     }
     #[test]
     fn hyprland() {

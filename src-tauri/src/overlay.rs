@@ -62,10 +62,10 @@ fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 
 /// Écran sous le curseur, sinon l'écran principal.
 fn target_monitor(app: &AppHandle) -> tauri::Result<Option<Monitor>> {
-    if let Ok(p) = app.cursor_position() {
-        if let Ok(Some(m)) = app.monitor_from_point(p.x, p.y) {
-            return Ok(Some(m));
-        }
+    if let Ok(p) = app.cursor_position()
+        && let Ok(Some(m)) = app.monitor_from_point(p.x, p.y)
+    {
+        return Ok(Some(m));
     }
     app.primary_monitor()
 }
@@ -90,14 +90,14 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
 /// - Autres Wayland : position du curseur inconnue (tao renvoie 0,0), donc écran d'origine.
 /// - X11 / Windows : écran du curseur.
 fn fit_to_screen(app: &AppHandle, win: &WebviewWindow) -> tauri::Result<()> {
-    if session::current_is_wayland() && session::current_compositor() == Compositor::Hyprland {
-        if let Some((mw, mh)) = hyprland::query_monitors()
+    if session::current_is_wayland()
+        && session::current_compositor() == Compositor::Hyprland
+        && let Some((mw, mh)) = hyprland::query_monitors()
             .as_deref()
             .and_then(hyprland::focused_monitor_logical_size)
-        {
-            let (w, h) = overlay_size(mw, mh);
-            return lock_size(win, LogicalSize::new(w, h).into());
-        }
+    {
+        let (w, h) = overlay_size(mw, mh);
+        return lock_size(win, LogicalSize::new(w, h).into());
     }
     if let Some(m) = target_monitor(app)? {
         let (x, y, w, h) = placement(
