@@ -228,10 +228,12 @@ Interface **en français**. Thème clair : plus tard.
 
 ## 8. Découpage proposé
 
-Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. Étape 1 : [`etape-1-socle.md`](etape-1-socle.md).
+Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. Étape 1 : [`etape-1-socle.md`](etape-1-socle.md). Étape 2a : [`etape-2a-parametres.md`](etape-2a-parametres.md).
 
 1. **Socle** : projet Tauri, fenêtre overlay, raccourci et `--toggle`, single instance, barre système, disposition B, palette vide, design system.
-2. **Comptes et paramètres** : Firebase Auth (email + Google en boucle locale), trousseau, onglet Paramètres, synchro Firestore.
+2. **Comptes et paramètres**, en deux temps :
+   - **2a. Paramètres locaux** ([`etape-2a-parametres.md`](etape-2a-parametres.md)) : onglet Paramètres, réglages machine, raccourci configurable, démarrage automatique, aide Wayland, écran actif sous Hyprland.
+   - **2b. Comptes** : Firebase Auth (email + Google en boucle locale), trousseau, synchro Firestore, réglages « compte ».
 3. **Palette** : registre de commandes, recherche floue, calcul.
 4. **Notes** : vault, CodeMirror Markdown, surveillance des fichiers, note rapide.
 5. **Agenda** : Google Agenda et Tasks, vues mois et semaine, création, événement en langage naturel.

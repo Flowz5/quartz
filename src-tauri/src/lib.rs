@@ -1,14 +1,16 @@
+mod hyprland;
 mod launch;
 mod overlay;
+mod session;
+mod settings;
 mod shortcut;
 mod tray;
 
-#[cfg(windows)]
-use tauri::Manager;
-use tauri::WindowEvent;
+use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    session::apply_dmabuf_workaround();
     tauri::Builder::default()
         // Doit rester le premier plugin enregistré.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -16,8 +18,13 @@ pub fn run() {
                 eprintln!("Affichage de l'overlay impossible : {e}");
             }
         }))
+        .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--hidden"]),
+        ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             #[cfg(windows)]
             if let Some(win) = app.get_webview_window(overlay::MAIN) {
@@ -25,8 +32,18 @@ pub fn run() {
                     eprintln!("Effet acrylique indisponible : {e}");
                 }
             }
+            let (machine, first_run) = settings::load(app.handle());
+            app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
+            app.manage(settings::BlurSuppressed::default());
+            settings::init_autostart(app.handle(), first_run);
             tray::create(app.handle())?;
-            shortcut::register(app.handle())?;
+            let wanted = shortcut::effective_shortcut(
+                settings::current(app.handle()).shortcut.as_deref(),
+                std::env::consts::OS,
+            );
+            if let Err(e) = shortcut::register(app.handle(), &wanted) {
+                eprintln!("Raccourci {wanted} non enregistré : {e}");
+            }
             let args: Vec<String> = std::env::args().collect();
             if let Err(e) = launch::on_first_launch(app.handle(), &args) {
                 eprintln!("Affichage de l'overlay impossible : {e}");
@@ -45,14 +62,25 @@ pub fn run() {
                     let _ = window.run_on_main_thread(move || {
                         let visible = target.is_visible().unwrap_or(false);
                         let focused = target.is_focused().unwrap_or(false);
-                        if overlay::should_hide_on_blur(visible, focused) {
+                        if settings::blur_should_hide(target.app_handle())
+                            && overlay::should_hide_on_blur(visible, focused)
+                        {
                             let _ = target.hide();
                         }
                     });
                 });
             }
         })
-        .invoke_handler(tauri::generate_handler![overlay::hide_overlay])
+        .invoke_handler(tauri::generate_handler![
+            overlay::hide_overlay,
+            settings::get_machine_settings,
+            settings::set_hide_on_blur,
+            settings::set_autostart,
+            settings::set_paths,
+            settings::suppress_blur,
+            session::session_info,
+            shortcut::set_shortcut
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

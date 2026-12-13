@@ -17,7 +17,9 @@ npm install
 npm run tauri dev
 ```
 
-La fenêtre est cachée au lancement : l'afficher avec le raccourci, l'icône de la barre système ou `quartz --toggle`.
+Sans argument, Quartz affiche sa fenêtre au lancement ; avec `--hidden`, il démarre caché (c'est le mode du démarrage automatique). Ensuite : raccourci, icône de la barre système ou `quartz --toggle`.
+
+Les réglages propres à la machine (raccourci, démarrage automatique, masquage, chemins) se changent dans l'onglet Paramètres et sont stockés dans `~/.local/share/dev.flowz5.quartz/settings.json`.
 
 Tests et lint :
 
@@ -36,9 +38,10 @@ npm run tauri build -- --debug --no-bundle   # binaire de debug seul : src-tauri
 
 ## Linux / Wayland
 
-Sous Wayland, Quartz n'enregistre pas de raccourci global : il faut lier `quartz --toggle` à un raccourci du compositeur et ajouter des règles de fenêtre pour l'overlay. Voir [docs/linux-wayland.md](docs/linux-wayland.md) (Hyprland, GNOME, KDE).
+Sous Wayland, Quartz n'enregistre pas de raccourci global : il faut lier `quartz --toggle` à un raccourci du compositeur et ajouter des règles de fenêtre pour l'overlay. L'onglet Paramètres affiche l'aide adaptée à votre compositeur. Voir [docs/linux-wayland.md](docs/linux-wayland.md) (Hyprland, GNOME, KDE).
 
 ## Documentation
 
 - [docs/plan.md](docs/plan.md) : design général
 - [docs/etape-1-socle.md](docs/etape-1-socle.md) : plan de l'étape 1
+- [docs/etape-2a-parametres.md](docs/etape-2a-parametres.md) : plan de l'étape 2a

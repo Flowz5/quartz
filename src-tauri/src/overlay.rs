@@ -1,6 +1,9 @@
+use crate::hyprland;
+use crate::session::{self, Compositor};
+
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Monitor, PhysicalPosition,
-    PhysicalSize, WebviewWindow,
+    PhysicalSize, Size, WebviewWindow,
 };
 
 /// Libellé de la fenêtre overlay dans tauri.conf.json.
@@ -36,6 +39,22 @@ pub fn should_hide_on_blur(visible: bool, focused: bool) -> bool {
     visible && !focused
 }
 
+#[derive(Debug, PartialEq)]
+pub enum ToggleAction {
+    Show,
+    Hide,
+}
+
+/// Visible ET focalisée : on masque. Sinon (cachée, ou visible sans focus) : on affiche,
+/// pour qu'une fenêtre restée visible derrière une autre soit ramenée devant.
+pub fn toggle_action(visible: bool, focused: bool) -> ToggleAction {
+    if visible && focused {
+        ToggleAction::Hide
+    } else {
+        ToggleAction::Show
+    }
+}
+
 fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     app.get_webview_window(MAIN)
         .ok_or(tauri::Error::WindowNotFound)
@@ -43,10 +62,10 @@ fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 
 /// Écran sous le curseur, sinon l'écran principal.
 fn target_monitor(app: &AppHandle) -> tauri::Result<Option<Monitor>> {
-    if let Ok(p) = app.cursor_position() {
-        if let Ok(Some(m)) = app.monitor_from_point(p.x, p.y) {
-            return Ok(Some(m));
-        }
+    if let Ok(p) = app.cursor_position()
+        && let Ok(Some(m)) = app.monitor_from_point(p.x, p.y)
+    {
+        return Ok(Some(m));
     }
     app.primary_monitor()
 }
@@ -55,23 +74,39 @@ fn target_monitor(app: &AppHandle) -> tauri::Result<Option<Monitor>> {
 /// et prévient le front.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let win = window(app)?;
-    // Sous Wayland, la position du curseur est inconnue (tao renvoie 0,0) : l'écran choisi
-    // est celui de l'origine, et c'est le compositeur qui place la fenêtre (voir
-    // docs/linux-wayland.md). Une erreur de placement n'empêche pas l'affichage.
+    if let Err(e) = fit_to_screen(app, &win) {
+        eprintln!("Placement de l'overlay impossible : {e}");
+    }
+    win.show()?;
+    win.unminimize()?;
+    win.set_focus()?;
+    win.emit(SHOWN_EVENT, ())?;
+    Ok(())
+}
+
+/// Dimensionne (et place, hors Wayland) l'overlay pour l'écran où il va s'ouvrir.
+/// - Hyprland : écran focalisé lu par IPC ; seule la taille est appliquée, la règle
+///   `center` du compositeur s'occupe de la position.
+/// - Autres Wayland : position du curseur inconnue (tao renvoie 0,0), donc écran d'origine.
+/// - X11 / Windows : écran du curseur.
+fn fit_to_screen(app: &AppHandle, win: &WebviewWindow) -> tauri::Result<()> {
+    if session::current_is_wayland()
+        && session::current_compositor() == Compositor::Hyprland
+        && let Some((mw, mh)) = hyprland::query_monitors()
+            .as_deref()
+            .and_then(hyprland::focused_monitor_logical_size)
+    {
+        let (w, h) = overlay_size(mw, mh);
+        return lock_size(win, LogicalSize::new(w, h).into());
+    }
     if let Some(m) = target_monitor(app)? {
         let (x, y, w, h) = placement(
             (m.position().x, m.position().y),
             (m.size().width, m.size().height),
             m.scale_factor(),
         );
-        if let Err(e) = apply_geometry(&win, x, y, w, h, m.scale_factor()) {
-            eprintln!("Placement de l'overlay impossible : {e}");
-        }
+        apply_geometry(win, x, y, w, h, m.scale_factor())?;
     }
-    win.show()?;
-    win.unminimize()?;
-    win.set_focus()?;
-    win.emit(SHOWN_EVENT, ())?;
     Ok(())
 }
 
@@ -91,14 +126,23 @@ fn apply_geometry(
             (x * scale).round() as i32,
             (y * scale).round() as i32,
         ))?;
-        win.set_size(PhysicalSize::new(
-            (w * scale).round() as u32,
-            (h * scale).round() as u32,
-        ))
+        lock_size(
+            win,
+            PhysicalSize::new((w * scale).round() as u32, (h * scale).round() as u32).into(),
+        )
     } else {
-        win.set_size(LogicalSize::new(w, h))?;
+        lock_size(win, LogicalSize::new(w, h).into())?;
         win.set_position(LogicalPosition::new(x, y))
     }
+}
+
+/// Fixe la taille de l'overlay. Les compositeurs Wayland (Hyprland notamment) ignorent une
+/// simple demande de taille une fois la fenêtre déjà affichée une fois, mais imposent les
+/// contraintes min/max : on pose donc min = max = taille voulue, puis la taille.
+fn lock_size(win: &WebviewWindow, size: Size) -> tauri::Result<()> {
+    win.set_min_size(Some(size))?;
+    win.set_max_size(Some(size))?;
+    win.set_size(size)
 }
 
 pub fn hide(app: &AppHandle) -> tauri::Result<()> {
@@ -108,10 +152,9 @@ pub fn hide(app: &AppHandle) -> tauri::Result<()> {
 /// Visible ET focalisée : on masque. Sinon (cachée, ou visible sans focus) : on affiche.
 pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
     let win = window(app)?;
-    if win.is_visible()? && win.is_focused()? {
-        hide(app)
-    } else {
-        show(app)
+    match toggle_action(win.is_visible()?, win.is_focused()?) {
+        ToggleAction::Hide => hide(app),
+        ToggleAction::Show => show(app),
     }
 }
 
@@ -150,6 +193,18 @@ mod tests {
             placement((2880, 0), (1920, 1080), 1.5),
             (2110.0, 60.0, 900.0, 600.0)
         );
+    }
+    #[test]
+    fn visible_et_focalisee_masque() {
+        assert_eq!(toggle_action(true, true), ToggleAction::Hide);
+    }
+    #[test]
+    fn visible_sans_focus_affiche() {
+        assert_eq!(toggle_action(true, false), ToggleAction::Show);
+    }
+    #[test]
+    fn cachee_affiche() {
+        assert_eq!(toggle_action(false, false), ToggleAction::Show);
     }
     #[test]
     fn masque_si_toujours_sans_focus() {

@@ -5,7 +5,10 @@ import { hideOverlay } from "./overlay";
 import { Shell } from "./Shell";
 import { useShell } from "./shell-store";
 
-const mocks = vi.hoisted(() => ({ shownCallback: () => {} }));
+const mocks = vi.hoisted(() => ({
+  shownCallback: () => {},
+  openSectionCallback: (_id: string) => {},
+}));
 
 vi.mock("./overlay", () => ({
   hideOverlay: vi.fn(() => Promise.resolve()),
@@ -13,6 +16,15 @@ vi.mock("./overlay", () => ({
     mocks.shownCallback = cb;
     return Promise.resolve(() => {});
   }),
+  onOpenSection: vi.fn((cb: (id: string) => void) => {
+    mocks.openSectionCallback = cb;
+    return Promise.resolve(() => {});
+  }),
+}));
+
+vi.mock("../settings/api", () => ({
+  getMachineSettings: vi.fn(() => new Promise(() => {})),
+  getSessionInfo: vi.fn(() => new Promise(() => {})),
 }));
 
 beforeEach(() => {
@@ -59,4 +71,10 @@ test("overlay-shown donne le focus à la palette", async () => {
   await user.click(screen.getByRole("button", { name: "Notes" }));
   await act(async () => mocks.shownCallback());
   expect(screen.getByRole("searchbox")).toHaveFocus();
+});
+
+test("open-section change de section", async () => {
+  render(<Shell />);
+  await act(async () => mocks.openSectionCallback("settings"));
+  expect(screen.getByRole("heading", { name: "Paramètres" })).toBeInTheDocument();
 });

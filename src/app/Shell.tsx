@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { hideOverlay, onOverlayShown } from "./overlay";
+import { hideOverlay, onOpenSection, onOverlayShown } from "./overlay";
 import { PaletteBar } from "./PaletteBar";
 import { Rail } from "./Rail";
 import { SectionView } from "./SectionView";
@@ -27,6 +27,20 @@ export function Shell() {
       unlisten?.();
     };
   }, []);
+
+  // Ouverture d'une section demandée par Rust (entrée « Paramètres » du menu de l'icône).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    onOpenSection((id) => setSection(id)).then((fn) => {
+      if (disposed) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [setSection]);
 
   // Échap : vide la saisie, puis masque. Ctrl+K : retour dans la palette.
   useEffect(() => {

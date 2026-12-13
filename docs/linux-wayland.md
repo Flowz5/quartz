@@ -10,7 +10,7 @@ Quand Quartz détecte une session Wayland (`XDG_SESSION_TYPE=wayland` ou `WAYLAN
 Wayland détecté : associez « quartz --toggle » à un raccourci de votre compositeur
 ```
 
-Il suffit de lier un raccourci du compositeur à la commande `quartz --toggle`. Si Quartz tourne déjà, la commande bascule la fenêtre existante (instance unique). Sinon, elle le lance et l'affiche.
+Il suffit de lier un raccourci du compositeur à la commande `quartz --toggle`. L'onglet Paramètres de Quartz affiche ces instructions pour votre compositeur, avec un extrait de config à copier sous Hyprland. Si Quartz tourne déjà, la commande bascule la fenêtre existante (instance unique). Sinon, elle le lance et l'affiche.
 
 Options de la ligne de commande :
 
@@ -66,9 +66,19 @@ Ce que fait chaque règle :
 
 Les versions de Hyprland qui utilisent `hyprland.conf` ont une syntaxe différente, qui a changé selon les versions. L'équivalent est un `bind = CTRL SUPER, SPACE, exec, quartz --toggle` plus des règles `windowrule` pour la classe `quartz` (`float`, `center`, `pin`, `dimaround`, `noborder`, `noshadow`). Vérifiez les noms exacts dans le [wiki de Hyprland](https://wiki.hypr.land/Configuring/Window-Rules/) pour votre version.
 
-### Limite : plusieurs écrans sous Wayland
+### Plusieurs écrans
 
-Wayland ne donne pas aux applis la position du curseur. Quartz ne peut donc pas savoir sur quel écran il va s'ouvrir : il calcule sa taille pour l'écran placé à l'origine (en haut à gauche de la disposition), et c'est Hyprland (`center`) qui l'ouvre sur l'écran actif. Si vos écrans ont des tailles logiques différentes, la taille de l'overlay est celle de l'écran d'origine. Sous X11 et Windows, l'overlay est bien dimensionné et centré sur l'écran du curseur.
+Wayland ne donne pas aux applis la position du curseur. Sous Hyprland, Quartz demande donc à Hyprland (par son IPC) quel écran est actif et prend la taille adaptée à cet écran ; la règle `center` l'y centre. Exemple : 1344×810 sur un écran 1920×1080 à l'échelle 1, 900×600 sur un écran 1920×1080 à l'échelle 1,5.
+
+Sous les autres compositeurs Wayland, Quartz ne peut pas savoir où il va s'ouvrir : il prend la taille de l'écran placé à l'origine de la disposition. Sous X11 et Windows, l'overlay est dimensionné et centré sur l'écran du curseur.
+
+### Démarrage avec la session
+
+Hyprland ne lit pas `~/.config/autostart` : l'option « Démarrer avec la session » de Quartz n'y a pas d'effet. Ajoutez plutôt, avec vos autres lancements :
+
+```lua
+hl.exec_cmd("quartz --hidden")
+```
 
 ## GNOME
 
@@ -87,7 +97,7 @@ Configuration du système → Clavier → Raccourcis → Ajouter une nouvelle �
 
 ## Dépannage
 
-**Fenêtre blanche ou vide** (certains pilotes graphiques, notamment NVIDIA) : lancer Quartz avec
+**Fenêtre blanche ou vide** (certains pilotes graphiques, notamment NVIDIA) : quand le pilote NVIDIA est détecté (`/proc/driver/nvidia`), Quartz applique lui-même le contournement. Sinon, lancer Quartz avec
 
 ```sh
 WEBKIT_DISABLE_DMABUF_RENDERER=1 quartz
