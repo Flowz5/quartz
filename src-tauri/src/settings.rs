@@ -1,4 +1,5 @@
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
@@ -48,15 +49,67 @@ pub fn parse_settings(value: Option<serde_json::Value>) -> (MachineSettings, boo
     }
 }
 
-pub fn load(app: &AppHandle) -> (MachineSettings, bool) {
-    match app.store(STORE_FILE) {
-        Ok(store) => parse_settings(store.get(STORE_KEY)),
+/// Interprète la lecture de `settings.json`. Seul un fichier **absent** est un premier
+/// lancement : un fichier illisible (tronqué, édité à la main) donne les valeurs par défaut
+/// sans réappliquer les réglages de premier lancement (démarrage automatique notamment).
+pub fn interpret_load(
+    file_exists: bool,
+    loaded: Result<Option<serde_json::Value>, String>,
+) -> (MachineSettings, bool) {
+    if !file_exists {
+        return (MachineSettings::default(), true);
+    }
+    match loaded {
         Err(e) => {
-            // Fichier JSON invalide : le plugin refuse de l'ouvrir.
             eprintln!("Réglages illisibles, valeurs par défaut utilisées : {e}");
             (MachineSettings::default(), false)
         }
+        Ok(None) => (MachineSettings::default(), false),
+        Ok(value) => parse_settings(value),
     }
+}
+
+/// La perte du focus masque l'overlay si l'option est active et qu'aucun dialogue de Quartz
+/// (sélecteur de dossier) n'est ouvert.
+pub fn blur_hides(hide_on_blur: bool, suppressed: bool) -> bool {
+    hide_on_blur && !suppressed
+}
+
+/// Vrai pendant qu'un dialogue système ouvert par Quartz a le focus.
+#[derive(Default)]
+pub struct BlurSuppressed(pub AtomicBool);
+
+#[tauri::command]
+pub fn suppress_blur(state: State<BlurSuppressed>, value: bool) {
+    state.0.store(value, Ordering::SeqCst);
+}
+
+/// Faut-il masquer l'overlay après une perte de focus ? Lu au moment de la décision.
+pub fn blur_should_hide(app: &AppHandle) -> bool {
+    let suppressed = app
+        .try_state::<BlurSuppressed>()
+        .is_some_and(|s| s.0.load(Ordering::SeqCst));
+    blur_hides(current(app).hide_on_blur, suppressed)
+}
+
+pub fn load(app: &AppHandle) -> (MachineSettings, bool) {
+    let exists = app
+        .path()
+        .app_data_dir()
+        .map(|d| d.join(STORE_FILE).exists())
+        .unwrap_or(false);
+    let loaded = app
+        .store(STORE_FILE)
+        .map_err(|e| e.to_string())
+        .and_then(|store| {
+            // À l'ouverture, le plugin ignore une erreur de lecture et renvoie un store vide :
+            // on relit explicitement pour la voir.
+            if exists {
+                store.reload().map_err(|e| e.to_string())?;
+            }
+            Ok(store.get(STORE_KEY))
+        });
+    interpret_load(exists, loaded)
 }
 
 pub fn save(app: &AppHandle, s: &MachineSettings) -> Result<(), String> {
@@ -194,6 +247,45 @@ mod tests {
     #[test]
     fn lancements_suivants() {
         assert_eq!(initial_autostart(false, false), None);
+    }
+    #[test]
+    fn fichier_absent_premier_lancement() {
+        assert_eq!(
+            interpret_load(false, Ok(None)),
+            (MachineSettings::default(), true)
+        );
+    }
+    #[test]
+    fn fichier_illisible_pas_un_premier_lancement() {
+        assert_eq!(
+            interpret_load(true, Err("JSON invalide".into())),
+            (MachineSettings::default(), false)
+        );
+    }
+    #[test]
+    fn fichier_sans_cle_pas_un_premier_lancement() {
+        assert_eq!(
+            interpret_load(true, Ok(None)),
+            (MachineSettings::default(), false)
+        );
+    }
+    #[test]
+    fn fichier_valide_lu() {
+        let (s, first) = interpret_load(true, Ok(Some(json!({ "autostart": false }))));
+        assert!(!s.autostart);
+        assert!(!first);
+    }
+    #[test]
+    fn masque_si_option_et_pas_suspendu() {
+        assert!(blur_hides(true, false));
+    }
+    #[test]
+    fn ne_masque_pas_pendant_un_dialogue() {
+        assert!(!blur_hides(true, true));
+    }
+    #[test]
+    fn ne_masque_pas_si_option_desactivee() {
+        assert!(!blur_hides(false, false));
     }
     #[test]
     fn defauts() {

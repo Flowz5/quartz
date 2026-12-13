@@ -25,7 +25,13 @@ export const setHideOnBlur = (value: boolean) => invoke<MachineSettings>("set_hi
 export const setPaths = (p: { vaultPath: string | null; projectsDir: string | null }) =>
   invoke<MachineSettings>("set_paths", p);
 
+/** Sélecteur de dossier ; la perte du focus ne masque pas l'overlay pendant qu'il est ouvert. */
 export async function pickFolder(): Promise<string | null> {
-  const picked = await open({ directory: true, multiple: false });
-  return typeof picked === "string" ? picked : null;
+  await invoke("suppress_blur", { value: true });
+  try {
+    const picked = await open({ directory: true, multiple: false });
+    return typeof picked === "string" ? picked : null;
+  } finally {
+    await invoke("suppress_blur", { value: false });
+  }
 }

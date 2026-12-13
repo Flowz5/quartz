@@ -34,6 +34,7 @@ pub fn run() {
             }
             let (machine, first_run) = settings::load(app.handle());
             app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
+            app.manage(settings::BlurSuppressed::default());
             settings::init_autostart(app.handle(), first_run);
             tray::create(app.handle())?;
             let wanted = shortcut::effective_shortcut(
@@ -53,10 +54,7 @@ pub fn run() {
             // L'overlay se masque quand il perd le focus (clic ailleurs, changement de fenêtre).
             // La décision est différée : un toggle rapide a pu le réafficher et lui rendre le
             // focus pendant que cet événement attendait dans la file.
-            if window.label() == overlay::MAIN
-                && matches!(event, WindowEvent::Focused(false))
-                && settings::current(window.app_handle()).hide_on_blur
-            {
+            if window.label() == overlay::MAIN && matches!(event, WindowEvent::Focused(false)) {
                 let window = window.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_millis(80));
@@ -64,7 +62,9 @@ pub fn run() {
                     let _ = window.run_on_main_thread(move || {
                         let visible = target.is_visible().unwrap_or(false);
                         let focused = target.is_focused().unwrap_or(false);
-                        if overlay::should_hide_on_blur(visible, focused) {
+                        if settings::blur_should_hide(target.app_handle())
+                            && overlay::should_hide_on_blur(visible, focused)
+                        {
                             let _ = target.hide();
                         }
                     });
@@ -77,6 +77,7 @@ pub fn run() {
             settings::set_hide_on_blur,
             settings::set_autostart,
             settings::set_paths,
+            settings::suppress_blur,
             session::session_info,
             shortcut::set_shortcut
         ])

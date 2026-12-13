@@ -32,8 +32,15 @@ export function ShortcutField({ value, onChange, onReset }: ShortcutFieldProps) 
         (err: unknown) => setError(String(err)),
       );
     }
+    // Quartz masqué ou autre fenêtre au premier plan : on abandonne la capture, sinon elle
+    // avalerait les touches à la réouverture (et Ctrl+K deviendrait le raccourci global).
+    const cancel = () => setCapturing(false);
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("blur", cancel);
+    };
   }, [capturing, onChange]);
 
   return (

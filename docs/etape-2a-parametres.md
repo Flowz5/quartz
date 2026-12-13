@@ -259,8 +259,8 @@ const DEUX: &str = r#"[{"name":"eDP-1","width":1920,"height":1080,"scale":1.5,"t
   ```
   `toAccelerator` :
   - ordre `Ctrl+Alt+Shift+Super+<code>` ;
-  - `null` si aucun modificateur, ou si la touche est elle-même un modificateur (`Control*`, `Alt*`, `Shift*`, `Meta*`) ;
-  - la touche est le `code` de l'événement (`Space`, `KeyK`, `F5`…).
+  - `null` s'il manque Ctrl, Alt ou Super (Shift seul ne suffit pas), ou si la touche est elle-même un modificateur (`Control*`, `Alt*`, `Shift*`, `Meta*`) ;
+  - pour une lettre, la touche vient de `key` (`KeyA` pour un A tapé, même en AZERTY où son `code` est `KeyQ`) ; sinon, c'est le `code` de l'événement (`Space`, `F5`, `Digit1`…).
 
   `waylandHelp("hyprland")` donne un `snippet` Lua sur le modèle de `docs/linux-wayland.md`, avec trois éléments :
   - un `hl.bind(...)` qui lance `quartz --toggle` ;

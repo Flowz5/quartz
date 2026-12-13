@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { hideOverlay } from "../app/overlay";
@@ -91,4 +91,14 @@ test("sous Wayland : aide affichée à la place du champ", async () => {
   expect((await screen.findAllByText(/quartz --toggle/)).length).toBeGreaterThan(0);
   expect(screen.queryByRole("button", { name: "Modifier" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Copier" })).toBeInTheDocument();
+});
+
+test("capture : annulée quand la fenêtre perd le focus", async () => {
+  const user = userEvent.setup();
+  render(<SettingsView />);
+  await user.click(await screen.findByRole("button", { name: "Modifier" }));
+  fireEvent.blur(window);
+  expect(await screen.findByRole("button", { name: "Modifier" })).toBeInTheDocument();
+  await user.keyboard("{Control>}k{/Control}");
+  expect(api.setShortcut).not.toHaveBeenCalled();
 });
