@@ -1,0 +1,13 @@
+import { getSection, type SectionId } from "./sections";
+
+export function SectionView({ id }: { id: SectionId }) {
+  const section = getSection(id);
+  return (
+    <section className="flex flex-1 flex-col gap-1 overflow-auto p-6">
+      <h1 className="text-lg font-semibold" style={{ color: section.color }}>
+        {section.label}
+      </h1>
+      <p className="text-sm text-q-text-2">Bientôt disponible</p>
+    </section>
+  );
+}

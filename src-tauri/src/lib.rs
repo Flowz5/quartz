@@ -7,12 +7,6 @@ use tauri::WindowEvent;
 #[cfg(windows)]
 use tauri::Manager;
 
-// Commande de démo, retirée avec le contenu de démo à la Task 7.
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -47,7 +41,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![greet, overlay::hide_overlay])
+        .invoke_handler(tauri::generate_handler![overlay::hide_overlay])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
