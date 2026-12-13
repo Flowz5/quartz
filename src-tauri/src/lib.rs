@@ -28,7 +28,13 @@ pub fn run() {
             let (machine, _first_run) = settings::load(app.handle());
             app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
             tray::create(app.handle())?;
-            shortcut::register(app.handle())?;
+            let wanted = shortcut::effective_shortcut(
+                settings::current(app.handle()).shortcut.as_deref(),
+                std::env::consts::OS,
+            );
+            if let Err(e) = shortcut::register(app.handle(), &wanted) {
+                eprintln!("Raccourci {wanted} non enregistré : {e}");
+            }
             let args: Vec<String> = std::env::args().collect();
             if let Err(e) = launch::on_first_launch(app.handle(), &args) {
                 eprintln!("Affichage de l'overlay impossible : {e}");
@@ -60,7 +66,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             overlay::hide_overlay,
             settings::get_machine_settings,
-            settings::set_hide_on_blur
+            settings::set_hide_on_blur,
+            shortcut::set_shortcut
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
