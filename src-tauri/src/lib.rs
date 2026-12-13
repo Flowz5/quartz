@@ -1,11 +1,10 @@
 mod launch;
 mod overlay;
+mod settings;
 mod shortcut;
 mod tray;
 
-#[cfg(windows)]
-use tauri::Manager;
-use tauri::WindowEvent;
+use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -16,6 +15,7 @@ pub fn run() {
                 eprintln!("Affichage de l'overlay impossible : {e}");
             }
         }))
+        .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -25,6 +25,8 @@ pub fn run() {
                     eprintln!("Effet acrylique indisponible : {e}");
                 }
             }
+            let (machine, _first_run) = settings::load(app.handle());
+            app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
             tray::create(app.handle())?;
             shortcut::register(app.handle())?;
             let args: Vec<String> = std::env::args().collect();
@@ -52,7 +54,10 @@ pub fn run() {
                 });
             }
         })
-        .invoke_handler(tauri::generate_handler![overlay::hide_overlay])
+        .invoke_handler(tauri::generate_handler![
+            overlay::hide_overlay,
+            settings::get_machine_settings
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
