@@ -21,6 +21,11 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+test("la palette a le focus dès le montage (événement overlay-shown émis avant le chargement)", () => {
+  render(<Shell />);
+  expect(screen.getByRole("searchbox")).toHaveFocus();
+});
+
 test("Échap vide d'abord la saisie, puis masque", async () => {
   const user = userEvent.setup();
   render(<Shell />);

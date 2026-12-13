@@ -23,17 +23,21 @@ pub fn register(app: &AppHandle) -> Result<(), String> {
     let session = std::env::var("XDG_SESSION_TYPE").ok();
     let display = std::env::var("WAYLAND_DISPLAY").ok();
     if is_wayland(session.as_deref(), display.as_deref()) {
-        eprintln!("Wayland détecté : associez « quartz --toggle » à un raccourci de votre compositeur");
+        eprintln!(
+            "Wayland détecté : associez « quartz --toggle » à un raccourci de votre compositeur"
+        );
         return Ok(());
     }
     let shortcut = default_shortcut(std::env::consts::OS);
-    let result = app.global_shortcut().on_shortcut(shortcut, |app, _shortcut, event| {
-        if event.state() == ShortcutState::Pressed {
-            if let Err(e) = overlay::toggle(app) {
-                eprintln!("Bascule de l'overlay impossible : {e}");
+    let result = app
+        .global_shortcut()
+        .on_shortcut(shortcut, |app, _shortcut, event| {
+            if event.state() == ShortcutState::Pressed {
+                if let Err(e) = overlay::toggle(app) {
+                    eprintln!("Bascule de l'overlay impossible : {e}");
+                }
             }
-        }
-    });
+        });
     if let Err(e) = result {
         eprintln!("Raccourci {shortcut} non enregistré : {e}");
     }

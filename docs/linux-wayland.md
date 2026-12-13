@@ -54,7 +54,7 @@ hyprctl eval 'hl.window_rule({ name = "quartz-overlay", match = { class = "^quar
 
 Ce que fait chaque règle :
 
-- `float` : la fenêtre sort du tiling. Quartz fixe lui-même sa taille (70 % × 75 % de l'écran, entre 900×600 et 1400×900).
+- `float` : la fenêtre sort du tiling. Quartz fixe lui-même sa taille (70 % × 75 % de l'écran, entre 900×600 et 1400×900), voir la limite multi-écrans ci-dessous.
 - `center` : Hyprland la centre sur l'écran courant, en tenant compte des barres (Caelestia, Waybar…).
 - `pin` : elle reste visible si l'on change d'espace de travail.
 - `dim_around` : le reste de l'écran est assombri.
@@ -65,6 +65,10 @@ Ce que fait chaque règle :
 ### Ancienne syntaxe (`hyprland.conf`)
 
 Les versions de Hyprland qui utilisent `hyprland.conf` ont une syntaxe différente, qui a changé selon les versions. L'équivalent est un `bind = CTRL SUPER, SPACE, exec, quartz --toggle` plus des règles `windowrule` pour la classe `quartz` (`float`, `center`, `pin`, `dimaround`, `noborder`, `noshadow`). Vérifiez les noms exacts dans le [wiki de Hyprland](https://wiki.hypr.land/Configuring/Window-Rules/) pour votre version.
+
+### Limite : plusieurs écrans sous Wayland
+
+Wayland ne donne pas aux applis la position du curseur. Quartz ne peut donc pas savoir sur quel écran il va s'ouvrir : il calcule sa taille pour l'écran placé à l'origine (en haut à gauche de la disposition), et c'est Hyprland (`center`) qui l'ouvre sur l'écran actif. Si vos écrans ont des tailles logiques différentes, la taille de l'overlay est celle de l'écran d'origine. Sous X11 et Windows, l'overlay est bien dimensionné et centré sur l'écran du curseur.
 
 ## GNOME
 
@@ -91,4 +95,4 @@ WEBKIT_DISABLE_DMABUF_RENDERER=1 quartz
 
 Sous Hyprland, mettre la variable dans la commande du bind : `exec_cmd("env WEBKIT_DISABLE_DMABUF_RENDERER=1 quartz --toggle")`.
 
-**L'icône n'apparaît pas dans la barre système** : il faut une barre compatible StatusNotifierItem (Caelestia, Waybar avec le module `tray`, KDE, GNOME avec l'extension AppIndicator) et le paquet `libayatana-appindicator`.
+**L'icône n'apparaît pas dans la barre système** : il faut une barre compatible StatusNotifierItem (Caelestia, Waybar avec le module `tray`, KDE, GNOME avec l'extension AppIndicator). Clic gauche : affiche Quartz ; clic droit : menu.

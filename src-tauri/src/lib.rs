@@ -3,9 +3,9 @@ mod overlay;
 mod shortcut;
 mod tray;
 
-use tauri::WindowEvent;
 #[cfg(windows)]
 use tauri::Manager;
+use tauri::WindowEvent;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -34,11 +34,22 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // L'overlay se masque dès qu'il perd le focus (clic ailleurs, changement de fenêtre).
-            if window.label() == overlay::MAIN {
-                if let WindowEvent::Focused(false) = event {
-                    let _ = window.hide();
-                }
+            // L'overlay se masque quand il perd le focus (clic ailleurs, changement de fenêtre).
+            // La décision est différée : un toggle rapide a pu le réafficher et lui rendre le
+            // focus pendant que cet événement attendait dans la file.
+            if window.label() == overlay::MAIN && matches!(event, WindowEvent::Focused(false)) {
+                let window = window.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(80));
+                    let target = window.clone();
+                    let _ = window.run_on_main_thread(move || {
+                        let visible = target.is_visible().unwrap_or(false);
+                        let focused = target.is_focused().unwrap_or(false);
+                        if overlay::should_hide_on_blur(visible, focused) {
+                            let _ = target.hide();
+                        }
+                    });
+                });
             }
         })
         .invoke_handler(tauri::generate_handler![overlay::hide_overlay])

@@ -59,7 +59,10 @@ mod tests {
     }
     #[test]
     fn toggle_prioritaire() {
-        assert_eq!(launch_mode(&a(&["quartz", "--hidden", "--toggle"])), LaunchMode::Toggle);
+        assert_eq!(
+            launch_mode(&a(&["quartz", "--hidden", "--toggle"])),
+            LaunchMode::Toggle
+        );
     }
     #[test]
     fn argument_inconnu_ignore() {

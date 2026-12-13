@@ -12,8 +12,10 @@ export function Shell() {
   const setQuery = useShell((s) => s.setQuery);
   const paletteRef = useRef<HTMLInputElement>(null);
 
-  // Focus sur la palette à chaque affichage de l'overlay.
+  // Focus sur la palette au montage (le premier `overlay-shown` part avant le chargement de
+  // la page et n'est jamais reçu), puis à chaque affichage de l'overlay.
   useEffect(() => {
+    paletteRef.current?.focus();
     let unlisten: (() => void) | undefined;
     let disposed = false;
     onOverlayShown(() => paletteRef.current?.focus()).then((fn) => {

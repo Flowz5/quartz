@@ -1,4 +1,7 @@
-use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Monitor, PhysicalPosition,
+    PhysicalSize, WebviewWindow,
+};
 
 /// Libellé de la fenêtre overlay dans tauri.conf.json.
 pub const MAIN: &str = "main";
@@ -14,8 +17,28 @@ pub fn overlay_size(monitor_w: f64, monitor_h: f64) -> (f64, f64) {
     (w, h)
 }
 
+/// Rectangle logique (x, y, largeur, hauteur) de l'overlay centré sur un écran décrit en
+/// coordonnées physiques (position, taille) avec son facteur d'échelle.
+pub fn placement(
+    monitor_pos: (i32, i32),
+    monitor_size: (u32, u32),
+    scale: f64,
+) -> (f64, f64, f64, f64) {
+    let (mx, my) = (monitor_pos.0 as f64 / scale, monitor_pos.1 as f64 / scale);
+    let (mw, mh) = (monitor_size.0 as f64 / scale, monitor_size.1 as f64 / scale);
+    let (w, h) = overlay_size(mw, mh);
+    (mx + (mw - w) / 2.0, my + (mh - h) / 2.0, w, h)
+}
+
+/// Décision prise après la perte du focus, une fois les événements en attente traités :
+/// on ne masque que si la fenêtre est encore visible et n'a pas récupéré le focus entre-temps.
+pub fn should_hide_on_blur(visible: bool, focused: bool) -> bool {
+    visible && !focused
+}
+
 fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    app.get_webview_window(MAIN).ok_or(tauri::Error::WindowNotFound)
+    app.get_webview_window(MAIN)
+        .ok_or(tauri::Error::WindowNotFound)
 }
 
 /// Écran sous le curseur, sinon l'écran principal.
@@ -32,23 +55,50 @@ fn target_monitor(app: &AppHandle) -> tauri::Result<Option<Monitor>> {
 /// et prévient le front.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let win = window(app)?;
+    // Sous Wayland, la position du curseur est inconnue (tao renvoie 0,0) : l'écran choisi
+    // est celui de l'origine, et c'est le compositeur qui place la fenêtre (voir
+    // docs/linux-wayland.md). Une erreur de placement n'empêche pas l'affichage.
     if let Some(m) = target_monitor(app)? {
-        // Calcul en logique (taille de l'écran / facteur d'échelle), application en physique
-        // pour ne pas dépendre du facteur d'échelle courant de la fenêtre (multi-écrans).
-        let scale = m.scale_factor();
-        let (mw, mh) = (m.size().width as f64, m.size().height as f64);
-        let (lw, lh) = overlay_size(mw / scale, mh / scale);
-        let (pw, ph) = ((lw * scale).round(), (lh * scale).round());
-        let x = m.position().x as f64 + (mw - pw) / 2.0;
-        let y = m.position().y as f64 + (mh - ph) / 2.0;
-        win.set_size(PhysicalSize::new(pw as u32, ph as u32))?;
-        win.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32))?;
+        let (x, y, w, h) = placement(
+            (m.position().x, m.position().y),
+            (m.size().width, m.size().height),
+            m.scale_factor(),
+        );
+        if let Err(e) = apply_geometry(&win, x, y, w, h, m.scale_factor()) {
+            eprintln!("Placement de l'overlay impossible : {e}");
+        }
     }
     win.show()?;
     win.unminimize()?;
     win.set_focus()?;
     win.emit(SHOWN_EVENT, ())?;
     Ok(())
+}
+
+/// Linux (GTK) : tao reconvertit toute valeur physique avec l'échelle *courante* de la
+/// fenêtre, on lui passe donc du logique. Windows : on applique en physique, d'après l'échelle
+/// de l'écran cible, la position d'abord pour que le changement de DPI précède le dimensionnement.
+fn apply_geometry(
+    win: &WebviewWindow,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    scale: f64,
+) -> tauri::Result<()> {
+    if cfg!(windows) {
+        win.set_position(PhysicalPosition::new(
+            (x * scale).round() as i32,
+            (y * scale).round() as i32,
+        ))?;
+        win.set_size(PhysicalSize::new(
+            (w * scale).round() as u32,
+            (h * scale).round() as u32,
+        ))
+    } else {
+        win.set_size(LogicalSize::new(w, h))?;
+        win.set_position(LogicalPosition::new(x, y))
+    }
 }
 
 pub fn hide(app: &AppHandle) -> tauri::Result<()> {
@@ -85,6 +135,33 @@ mod tests {
     #[test]
     fn bornee_au_maximum() {
         assert_eq!(overlay_size(3840.0, 2160.0), (1400.0, 900.0));
+    }
+    #[test]
+    fn placement_ecran_echelle_1() {
+        assert_eq!(
+            placement((0, 0), (1920, 1080), 1.0),
+            (288.0, 135.0, 1344.0, 810.0)
+        );
+    }
+    #[test]
+    fn placement_ecran_echelle_1_5_decale() {
+        // eDP 1920x1080 physiques à 1,5 = 1280x720 logiques, placé à droite d'un écran de 1920.
+        assert_eq!(
+            placement((2880, 0), (1920, 1080), 1.5),
+            (2110.0, 60.0, 900.0, 600.0)
+        );
+    }
+    #[test]
+    fn masque_si_toujours_sans_focus() {
+        assert!(should_hide_on_blur(true, false));
+    }
+    #[test]
+    fn ne_masque_pas_si_refocalisee() {
+        assert!(!should_hide_on_blur(true, true));
+    }
+    #[test]
+    fn rien_a_faire_si_deja_cachee() {
+        assert!(!should_hide_on_blur(false, false));
     }
     #[test]
     fn ecran_plus_petit_que_le_minimum() {
