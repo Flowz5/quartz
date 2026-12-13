@@ -66,7 +66,7 @@ pub fn save(app: &AppHandle, s: &MachineSettings) -> Result<(), String> {
 
 /// Modifie les réglages en mémoire et les sauvegarde. Renvoie les réglages à jour.
 pub fn update(app: &AppHandle, f: impl FnOnce(&mut MachineSettings)) -> Result<MachineSettings, String> {
-    let state = app.state::<SettingsState>();
+    let state = app.try_state::<SettingsState>().ok_or("Réglages non chargés")?;
     let mut guard = state.0.lock().map_err(|e| e.to_string())?;
     let mut next = guard.clone();
     f(&mut next);
@@ -75,13 +75,22 @@ pub fn update(app: &AppHandle, f: impl FnOnce(&mut MachineSettings)) -> Result<M
     Ok(next)
 }
 
+/// Réglages courants ; les valeurs par défaut si l'état n'est pas encore enregistré
+/// (événement de fenêtre reçu avant la fin du `setup`).
 pub fn current(app: &AppHandle) -> MachineSettings {
-    app.state::<SettingsState>().0.lock().map(|g| g.clone()).unwrap_or_default()
+    app.try_state::<SettingsState>()
+        .and_then(|st| st.0.lock().ok().map(|g| g.clone()))
+        .unwrap_or_default()
 }
 
 #[tauri::command]
 pub fn get_machine_settings(state: State<SettingsState>) -> MachineSettings {
     state.0.lock().map(|g| g.clone()).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn set_hide_on_blur(app: AppHandle, value: bool) -> Result<MachineSettings, String> {
+    update(&app, |s| s.hide_on_blur = value)
 }
 
 #[cfg(test)]

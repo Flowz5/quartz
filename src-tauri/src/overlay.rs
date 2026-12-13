@@ -36,6 +36,22 @@ pub fn should_hide_on_blur(visible: bool, focused: bool) -> bool {
     visible && !focused
 }
 
+#[derive(Debug, PartialEq)]
+pub enum ToggleAction {
+    Show,
+    Hide,
+}
+
+/// Visible ET focalisée : on masque. Sinon (cachée, ou visible sans focus) : on affiche,
+/// pour qu'une fenêtre restée visible derrière une autre soit ramenée devant.
+pub fn toggle_action(visible: bool, focused: bool) -> ToggleAction {
+    if visible && focused {
+        ToggleAction::Hide
+    } else {
+        ToggleAction::Show
+    }
+}
+
 fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     app.get_webview_window(MAIN)
         .ok_or(tauri::Error::WindowNotFound)
@@ -108,10 +124,9 @@ pub fn hide(app: &AppHandle) -> tauri::Result<()> {
 /// Visible ET focalisée : on masque. Sinon (cachée, ou visible sans focus) : on affiche.
 pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
     let win = window(app)?;
-    if win.is_visible()? && win.is_focused()? {
-        hide(app)
-    } else {
-        show(app)
+    match toggle_action(win.is_visible()?, win.is_focused()?) {
+        ToggleAction::Hide => hide(app),
+        ToggleAction::Show => show(app),
     }
 }
 
@@ -150,6 +165,18 @@ mod tests {
             placement((2880, 0), (1920, 1080), 1.5),
             (2110.0, 60.0, 900.0, 600.0)
         );
+    }
+    #[test]
+    fn visible_et_focalisee_masque() {
+        assert_eq!(toggle_action(true, true), ToggleAction::Hide);
+    }
+    #[test]
+    fn visible_sans_focus_affiche() {
+        assert_eq!(toggle_action(true, false), ToggleAction::Show);
+    }
+    #[test]
+    fn cachee_affiche() {
+        assert_eq!(toggle_action(false, false), ToggleAction::Show);
     }
     #[test]
     fn masque_si_toujours_sans_focus() {

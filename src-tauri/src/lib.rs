@@ -39,7 +39,10 @@ pub fn run() {
             // L'overlay se masque quand il perd le focus (clic ailleurs, changement de fenêtre).
             // La décision est différée : un toggle rapide a pu le réafficher et lui rendre le
             // focus pendant que cet événement attendait dans la file.
-            if window.label() == overlay::MAIN && matches!(event, WindowEvent::Focused(false)) {
+            if window.label() == overlay::MAIN
+                && matches!(event, WindowEvent::Focused(false))
+                && settings::current(window.app_handle()).hide_on_blur
+            {
                 let window = window.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_millis(80));
@@ -56,7 +59,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             overlay::hide_overlay,
-            settings::get_machine_settings
+            settings::get_machine_settings,
+            settings::set_hide_on_blur
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
