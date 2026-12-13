@@ -1,5 +1,6 @@
 mod launch;
 mod overlay;
+mod shortcut;
 
 use tauri::WindowEvent;
 #[cfg(windows)]
@@ -20,6 +21,7 @@ pub fn run() {
                 eprintln!("Affichage de l'overlay impossible : {e}");
             }
         }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             #[cfg(windows)]
@@ -28,6 +30,7 @@ pub fn run() {
                     eprintln!("Effet acrylique indisponible : {e}");
                 }
             }
+            shortcut::register(app.handle())?;
             let args: Vec<String> = std::env::args().collect();
             if let Err(e) = launch::on_first_launch(app.handle(), &args) {
                 eprintln!("Affichage de l'overlay impossible : {e}");
