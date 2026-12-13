@@ -1,3 +1,4 @@
+mod launch;
 mod overlay;
 
 use tauri::WindowEvent;
@@ -13,6 +14,12 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Doit rester le premier plugin enregistré.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if let Err(e) = launch::on_second_launch(app, &args) {
+                eprintln!("Affichage de l'overlay impossible : {e}");
+            }
+        }))
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             #[cfg(windows)]
@@ -21,7 +28,10 @@ pub fn run() {
                     eprintln!("Effet acrylique indisponible : {e}");
                 }
             }
-            let _ = app.handle();
+            let args: Vec<String> = std::env::args().collect();
+            if let Err(e) = launch::on_first_launch(app.handle(), &args) {
+                eprintln!("Affichage de l'overlay impossible : {e}");
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
