@@ -34,7 +34,19 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                     eprintln!("Ouverture des paramètres impossible : {e}");
                 }
             }
-            QUIT_ID => app.exit(0),
+            QUIT_ID => {
+                // Le front enregistre la note ouverte puis appelle `quit_app` ; sortie forcée
+                // au bout de 2 s s'il ne répond pas.
+                if let Err(e) = app.emit("quit-requested", ()) {
+                    eprintln!("Demande de sortie non émise : {e}");
+                    app.exit(0);
+                }
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    app.exit(0);
+                });
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

@@ -39,6 +39,7 @@ pub fn run() {
             app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
             app.manage(settings::BlurSuppressed::default());
             app.manage(google::commands::GoogleState::default());
+            app.manage(vault::watch::VaultWatch::default());
             settings::init_autostart(app.handle(), first_run);
             tray::create(app.handle())?;
             let wanted = shortcut::effective_shortcut(
@@ -89,7 +90,15 @@ pub fn run() {
             settings::set_paths,
             settings::suppress_blur,
             session::session_info,
-            shortcut::set_shortcut
+            shortcut::set_shortcut,
+            vault::commands::vault_append_inbox,
+            vault::commands::vault_create_dir,
+            vault::commands::vault_create_note,
+            vault::commands::vault_list,
+            vault::commands::vault_open,
+            vault::commands::vault_read,
+            vault::commands::vault_trash,
+            vault::commands::vault_write
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
