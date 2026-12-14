@@ -1,6 +1,7 @@
 import { Copy } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AccountGroup } from "../account/AccountGroup";
+import { AppearanceGroup } from "../account/AppearanceGroup";
 import { getSection } from "../app/sections";
 import * as api from "./api";
 import { BUTTON, ShortcutField } from "./ShortcutField";
@@ -123,6 +124,8 @@ export function SettingsView() {
       </Group>
 
       <AccountGroup />
+
+      <AppearanceGroup />
     </section>
   );
 }

@@ -2,9 +2,15 @@ import { beforeEach, expect, test, vi } from "vitest";
 import * as authApi from "./auth-api";
 import { initAuth, useAuth } from "./auth-store";
 import { getFirebase } from "./firebase";
+import { DEFAULT_ACCOUNT_SETTINGS, subscribeAccountSettings } from "./account-settings";
 
 vi.mock("./firebase", () => ({ getFirebase: vi.fn() }));
 vi.mock("./auth-api", () => ({ onUserChanged: vi.fn(() => () => {}), googleStatus: vi.fn() }));
+vi.mock("./account-settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./account-settings")>()),
+  subscribeAccountSettings: vi.fn(() => unsubscribe),
+}));
+const unsubscribe = vi.hoisted(() => vi.fn());
 
 const USER: authApi.AccountUser = { uid: "u1", email: "moi@x.fr", displayName: null, providers: ["google.com"] };
 const INITIAL = useAuth.getState();
@@ -53,4 +59,20 @@ test("run : annulation → error null", async () => {
   useAuth.setState({ error: "ancienne" });
   await useAuth.getState().run("google", () => Promise.reject({ code: "cancelled", message: "annulée" }));
   expect(useAuth.getState().error).toBeNull();
+});
+
+test("connexion : réglages suivis et accent appliqué ; déconnexion : défauts", async () => {
+  vi.mocked(getFirebase).mockReturnValue({} as ReturnType<typeof getFirebase>);
+  initAuth();
+  const cb = vi.mocked(authApi.onUserChanged).mock.calls[0][0];
+  cb(USER);
+  await vi.waitFor(() => expect(subscribeAccountSettings).toHaveBeenCalledWith("u1", expect.any(Function)));
+  vi.mocked(subscribeAccountSettings).mock.calls[0][1]({ accent: "citrine" });
+  expect(useAuth.getState().settings).toEqual({ accent: "citrine" });
+  expect(document.documentElement.style.getPropertyValue("--q-accent")).toBe("#E8B75A");
+  cb(null);
+  await vi.waitFor(() => expect(useAuth.getState().user).toBeNull());
+  expect(unsubscribe).toHaveBeenCalled();
+  expect(useAuth.getState().settings).toEqual(DEFAULT_ACCOUNT_SETTINGS);
+  expect(document.documentElement.style.getPropertyValue("--q-accent")).toBe("#8AB8E0");
 });
