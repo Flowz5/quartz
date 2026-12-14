@@ -2,8 +2,15 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useAuth } from "../account/auth-store";
 import { addMonths, fromYmd, shift, windowMonths, windowRange, ymd, type View } from "./dates";
+import { eventBody, taskBody, type EventDraft, type TaskDraft } from "./drafts";
 import {
   AgendaError,
+  createEvent,
+  createTask,
+  deleteEvent,
+  deleteTask,
+  updateEvent,
+  updateTask,
   fetchCalendars,
   fetchEvents,
   fetchTaskLists,
@@ -17,6 +24,13 @@ import {
 
 /** Mois gardés en cache au plus. */
 const MAX_MONTHS = 12;
+
+/** Fiche ouverte au-dessus de l'agenda : lecture ou formulaire. */
+export type Card =
+  | { kind: "event"; event: AgendaEvent }
+  | { kind: "event-form"; draft: EventDraft; existing?: AgendaEvent }
+  | { kind: "task"; task: Task }
+  | { kind: "task-form"; draft: TaskDraft; existing?: Task };
 
 export interface AgendaState {
   view: View;
@@ -41,6 +55,10 @@ export interface AgendaState {
   /** Coches en cours d'envoi, par id de tâche. */
   pending: Record<string, boolean>;
   message: string | null;
+  card: Card | null;
+  /** Dernier agenda et dernière liste choisis à la création (cette machine). */
+  lastCalendarId: string | null;
+  lastListId: string | null;
 
   setView(v: View): void;
   move(dir: -1 | 1): void;
@@ -50,6 +68,15 @@ export interface AgendaState {
   toggleTask(task: Task): Promise<void>;
   resetFor(uid: string | null): void;
   clearMessage(): void;
+  openCard(card: Card): void;
+  closeCard(): void;
+  defaultCalendarId(): string | null;
+  defaultListId(): string | null;
+  /** Écritures : attendent Google ; succès → cache à jour puis rafraîchissement ; échec → rien ne change. */
+  saveEvent(draft: EventDraft, existing?: AgendaEvent): Promise<AgendaEvent>;
+  deleteEvent(e: AgendaEvent): Promise<void>;
+  saveTask(draft: TaskDraft, existing?: Task): Promise<Task>;
+  deleteTask(t: Task): Promise<void>;
 }
 
 const EMPTY_CACHE = { calendars: [], taskLists: [], tasks: [], events: {}, recent: [], updatedAt: null };
@@ -59,6 +86,8 @@ let inflight: Promise<void> | null = null;
 let clock = 0;
 const touched = new Map<string, number>();
 const taskKey = (t: Task) => `${t.listId}/${t.id}`;
+const eventKey = (e: AgendaEvent) => `${e.calendarId}/${e.id}`;
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function monthBounds(key: string): [Date, Date] {
   const start = fromYmd(`${key}-01`);
@@ -67,6 +96,21 @@ function monthBounds(key: string): [Date, Date] {
 
 function overlaps(e: AgendaEvent, [start, end]: [Date, Date]): boolean {
   return e.start < end && (e.end > start || (e.end.getTime() === e.start.getTime() && e.start >= start));
+}
+
+/** Retire `old` et `saved` de tous les mois en cache, puis ajoute `saved` aux mois qu'il recouvre. */
+function placeEvent(
+  events: Record<string, AgendaEvent[]>,
+  saved: AgendaEvent | null,
+  old?: AgendaEvent,
+): Record<string, AgendaEvent[]> {
+  const drop = new Set([old, saved].filter((e): e is AgendaEvent => !!e).map(eventKey));
+  return Object.fromEntries(
+    Object.entries(events).map(([m, list]) => {
+      const kept = list.filter((e) => !drop.has(eventKey(e)));
+      return [m, saved && overlaps(saved, monthBounds(m)) ? [...kept, saved] : kept];
+    }),
+  );
 }
 
 export const useAgenda = create<AgendaState>()(
@@ -140,8 +184,21 @@ export const useAgenda = create<AgendaState>()(
         }
       }
 
+      /** Accès perdu pendant une écriture : écran « Accès Google perdu ». L'erreur est relayée. */
+      async function guard<T>(p: Promise<T>): Promise<T> {
+        try {
+          return await p;
+        } catch (e) {
+          if (e instanceof AgendaError && e.kind === "reconnect") set({ access: "lost" });
+          throw e;
+        }
+      }
+
       return {
         view: "month",
+        card: null,
+        lastCalendarId: null,
+        lastListId: null,
         anchor: ymd(new Date()),
         access: "ok",
         loading: false,
@@ -213,6 +270,52 @@ export const useAgenda = create<AgendaState>()(
         clearMessage() {
           set({ message: null });
         },
+
+        openCard(card) {
+          set({ card });
+        },
+        closeCard() {
+          set({ card: null });
+        },
+
+        defaultCalendarId() {
+          const { calendars, lastCalendarId } = get();
+          const writable = calendars.filter((c) => c.writable);
+          return (writable.find((c) => c.id === lastCalendarId) ?? writable.find((c) => c.primary) ?? writable[0])?.id ?? null;
+        },
+        defaultListId() {
+          const { taskLists, lastListId } = get();
+          return (taskLists.find((l) => l.id === lastListId) ?? taskLists[0])?.id ?? null;
+        },
+
+        async saveEvent(draft, existing) {
+          const body = eventBody(draft, timeZone());
+          const saved = await guard(
+            existing ? updateEvent(existing.calendarId, existing.id, body) : createEvent(draft.calendarId, body),
+          );
+          set({ events: placeEvent(get().events, saved, existing), ...(existing ? {} : { lastCalendarId: draft.calendarId }) });
+          void get().refresh();
+          return saved;
+        },
+        async deleteEvent(e) {
+          await guard(deleteEvent(e.calendarId, e.id));
+          set({ events: placeEvent(get().events, null, e) });
+          void get().refresh();
+        },
+        async saveTask(draft, existing) {
+          const body = taskBody(draft);
+          const saved = await guard(existing ? updateTask(existing, body) : createTask(draft.listId, body));
+          const others = get().tasks.filter((t) => taskKey(t) !== taskKey(saved));
+          const tasks = existing ? get().tasks.map((t) => (taskKey(t) === taskKey(saved) ? saved : t)) : [...others, saved];
+          set({ tasks, ...(existing ? {} : { lastListId: draft.listId }) });
+          void get().refresh();
+          return saved;
+        },
+        async deleteTask(t) {
+          await guard(deleteTask(t));
+          set({ tasks: get().tasks.filter((x) => taskKey(x) !== taskKey(t)) });
+          void get().refresh();
+        },
       };
     },
     {
@@ -230,6 +333,8 @@ export const useAgenda = create<AgendaState>()(
         tasks: s.tasks,
         events: s.events,
         recent: s.recent,
+        lastCalendarId: s.lastCalendarId,
+        lastListId: s.lastListId,
       }),
     },
   ),

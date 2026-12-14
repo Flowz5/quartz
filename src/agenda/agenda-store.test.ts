@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DEFAULT_ACCOUNT_SETTINGS } from "../account/account-settings";
 import { useAuth } from "../account/auth-store";
 import { useAgenda, visibleEvents, visibleTasks } from "./agenda-store";
 import * as google from "./google";
 import { AgendaError, type AgendaEvent, type Task } from "./google";
+import { eventDraftFrom, newEventDraft, newTaskDraft } from "./drafts";
 
 vi.mock("../account/auth-store", async () => {
   const { create } = await import("zustand");
@@ -16,6 +17,12 @@ vi.mock("./google", async (orig) => ({
   fetchTaskLists: vi.fn(),
   fetchTasks: vi.fn(),
   setTaskDone: vi.fn(),
+  createEvent: vi.fn(),
+  updateEvent: vi.fn(),
+  deleteEvent: vi.fn(),
+  createTask: vi.fn(),
+  updateTask: vi.fn(),
+  deleteTask: vi.fn(),
 }));
 
 const CALS = [
@@ -257,4 +264,111 @@ test("erreur de Google : message gardé, pas « hors ligne », effacé au succè
   expect(state()).toMatchObject({ offline: false, error: "API désactivée" });
   await state().refresh();
   expect(state().error).toBeNull();
+});
+
+describe("écritures", () => {
+  const E = ev("x", new Date(2026, 11, 7, 9), new Date(2026, 11, 7, 10));
+  beforeEach(() => {
+    useAgenda.setState({
+      calendars: CALS,
+      taskLists: [{ id: "l", name: "L" }, { id: "m", name: "M" }],
+      events: { "2026-11": [], "2026-12": [E], "2027-01": [] },
+      tasks: [task("t")],
+      lastCalendarId: null,
+      lastListId: null,
+      refresh: vi.fn(() => Promise.resolve()),
+    });
+  });
+
+  test("créer un événement : ajouté au mois en cache, dernier agenda retenu", async () => {
+    const created = ev("n", new Date(2026, 11, 8, 9), new Date(2026, 11, 8, 10), "b");
+    vi.mocked(google.createEvent).mockResolvedValue(created);
+    const draft = { ...newEventDraft(new Date(2026, 11, 8), "b", 540), title: "N" };
+    await expect(state().saveEvent(draft)).resolves.toBe(created);
+    expect(google.createEvent).toHaveBeenCalledWith("b", expect.objectContaining({ summary: "N" }));
+    expect(state().events["2026-12"].map((e) => e.id)).toEqual(["x", "n"]);
+    expect(state().lastCalendarId).toBe("b");
+    expect(state().refresh).toHaveBeenCalled();
+  });
+
+  test("modifier : l'ancien est remplacé, y compris s'il change de mois", async () => {
+    const moved = { ...E, start: new Date(2027, 0, 5, 9), end: new Date(2027, 0, 5, 10) };
+    vi.mocked(google.updateEvent).mockResolvedValue(moved);
+    await state().saveEvent(eventDraftFrom(E), E);
+    expect(google.updateEvent).toHaveBeenCalledWith("a", "x", expect.any(Object));
+    expect(state().events["2026-12"]).toEqual([]);
+    expect(state().events["2027-01"]).toEqual([moved]);
+    expect(state().lastCalendarId).toBeNull();
+  });
+
+  test("événement sur deux mois : présent dans les deux", async () => {
+    const long = ev("n", new Date(2026, 10, 30, 22), new Date(2026, 11, 1, 2));
+    vi.mocked(google.createEvent).mockResolvedValue(long);
+    await state().saveEvent(newEventDraft(new Date(2026, 10, 30), "a", 1320));
+    expect(state().events["2026-11"].map((e) => e.id)).toEqual(["n"]);
+    expect(state().events["2026-12"].map((e) => e.id)).toEqual(["x", "n"]);
+  });
+
+  test("supprimer : retiré de tous les mois", async () => {
+    vi.mocked(google.deleteEvent).mockResolvedValue();
+    await state().deleteEvent(E);
+    expect(google.deleteEvent).toHaveBeenCalledWith("a", "x");
+    expect(state().events["2026-12"]).toEqual([]);
+  });
+
+  test("échec : cache inchangé et erreur relayée", async () => {
+    const before = state().events;
+    vi.mocked(google.updateEvent).mockRejectedValue(new AgendaError("http", "Refusé", 403));
+    await expect(state().saveEvent(eventDraftFrom(E), E)).rejects.toMatchObject({ message: "Refusé" });
+    expect(state().events).toBe(before);
+    expect(state().refresh).not.toHaveBeenCalled();
+  });
+
+  test("accès perdu pendant l'écriture : access lost", async () => {
+    vi.mocked(google.deleteEvent).mockRejectedValue(new AgendaError("reconnect", "x"));
+    await expect(state().deleteEvent(E)).rejects.toBeInstanceOf(AgendaError);
+    expect(state().access).toBe("lost");
+  });
+
+  test("tâche : création, modification, suppression dans le cache", async () => {
+    vi.mocked(google.createTask).mockResolvedValue({ ...task("u"), listId: "m" });
+    await state().saveTask({ ...newTaskDraft(null, "m"), title: "U" });
+    expect(google.createTask).toHaveBeenCalledWith("m", { title: "U", notes: "", due: null });
+    expect(state().tasks.map((t) => t.id)).toEqual(["t", "u"]);
+    expect(state().lastListId).toBe("m");
+
+    vi.mocked(google.updateTask).mockResolvedValue({ ...task("t"), title: "T2" });
+    await state().saveTask({ ...newTaskDraft(null, "l"), title: "T2" }, task("t"));
+    expect(state().tasks.find((t) => t.id === "t")!.title).toBe("T2");
+
+    vi.mocked(google.deleteTask).mockResolvedValue();
+    await state().deleteTask(task("t"));
+    expect(state().tasks.map((t) => t.id)).toEqual(["u"]);
+  });
+
+  test("agenda par défaut : dernier choisi s'il reste modifiable, sinon le principal, sinon le premier modifiable, sinon null", () => {
+    useAgenda.setState({ lastCalendarId: "b" });
+    expect(state().defaultCalendarId()).toBe("b");
+    useAgenda.setState({ lastCalendarId: "gone" });
+    expect(state().defaultCalendarId()).toBe("a");
+    useAgenda.setState({ calendars: [{ ...CALS[0], writable: false }, CALS[1]] });
+    expect(state().defaultCalendarId()).toBe("b");
+    useAgenda.setState({ calendars: CALS.map((c) => ({ ...c, writable: false })) });
+    expect(state().defaultCalendarId()).toBeNull();
+  });
+
+  test("liste par défaut : dernière choisie sinon la première", () => {
+    expect(state().defaultListId()).toBe("l");
+    useAgenda.setState({ lastListId: "m" });
+    expect(state().defaultListId()).toBe("m");
+    useAgenda.setState({ taskLists: [] });
+    expect(state().defaultListId()).toBeNull();
+  });
+
+  test("openCard / closeCard", () => {
+    state().openCard({ kind: "event", event: E });
+    expect(state().card).toEqual({ kind: "event", event: E });
+    state().closeCard();
+    expect(state().card).toBeNull();
+  });
 });
