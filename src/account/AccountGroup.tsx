@@ -1,5 +1,6 @@
 import { LogIn } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { CalendarPicker } from "../agenda/CalendarPicker";
 import { BUTTON } from "../settings/ShortcutField";
 import { Group, Row } from "../settings/ui";
 import * as authApi from "./auth-api";
@@ -144,9 +145,16 @@ function GoogleRow({ user }: { user: authApi.AccountUser }) {
     );
   }
   return (
-    <Row label="Google" hint="Agenda et tâches">
-      {content}
-    </Row>
+    <>
+      <Row label="Google" hint="Agenda et tâches">
+        {content}
+      </Row>
+      {googleConnected && (
+        <Row label="Agendas affichés" hint="Synchronisés avec votre compte">
+          <CalendarPicker />
+        </Row>
+      )}
+    </>
   );
 }
 
