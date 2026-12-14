@@ -11,7 +11,7 @@ export interface Section {
 }
 
 export const SECTIONS: readonly Section[] = [
-  { id: "home", label: "Accueil", color: "#8AB8E0", icon: Search, placement: "top" },
+  { id: "home", label: "Accueil", color: "var(--q-accent)", icon: Search, placement: "top" },
   { id: "notes", label: "Notes", color: "#E8B75A", icon: FileText, placement: "top" },
   { id: "agenda", label: "Agenda", color: "#A98BE0", icon: Calendar, placement: "top" },
   { id: "projects", label: "Projets", color: "#E8A3B8", icon: Folder, placement: "top" },

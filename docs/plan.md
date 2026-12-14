@@ -228,15 +228,15 @@ Interface **en français**. Thème clair : plus tard.
 
 ## 8. Découpage proposé
 
-Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. Étape 1 : [`etape-1-socle.md`](etape-1-socle.md). Étape 2a : [`etape-2a-parametres.md`](etape-2a-parametres.md).
+Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. Étape 1 : [`etape-1-socle.md`](etape-1-socle.md). Étape 2a : [`etape-2a-parametres.md`](etape-2a-parametres.md). Étape 2b : [`etape-2b-comptes.md`](etape-2b-comptes.md).
 
 1. **Socle** : projet Tauri, fenêtre overlay, raccourci et `--toggle`, single instance, barre système, disposition B, palette vide, design system.
 2. **Comptes et paramètres**, en deux temps :
    - **2a. Paramètres locaux** ([`etape-2a-parametres.md`](etape-2a-parametres.md)) : onglet Paramètres, réglages machine, raccourci configurable, démarrage automatique, aide Wayland, écran actif sous Hyprland.
-   - **2b. Comptes** : Firebase Auth (email + Google en boucle locale), trousseau, synchro Firestore, réglages « compte ».
+   - **2b. Comptes** ([`etape-2b-comptes.md`](etape-2b-comptes.md), configuration : [`comptes.md`](comptes.md)) : Firebase Auth (email + Google en boucle locale), trousseau, synchro Firestore, réglages « compte » (couleur d'accent). La connexion GitHub passe à l'étape 6, la clé de recherche, les favoris et le CSS par site à l'étape 7, le choix des agendas affichés à l'étape 5.
 3. **Palette** : registre de commandes, recherche floue, calcul.
 4. **Notes** : vault, CodeMirror Markdown, surveillance des fichiers, note rapide.
-5. **Agenda** : Google Agenda et Tasks, vues mois et semaine, création, événement en langage naturel.
-6. **Projets** : import, explorateur, éditeur de code, aperçu Git/GitHub, notes liées, puis création de zéro.
-7. **Navigateur** : spike webview, recherche au style Quartz, favoris, CSS par site.
+5. **Agenda** : agendas affichés, Google Agenda et Tasks, vues mois et semaine, création, événement en langage naturel.
+6. **Projets** : connexion GitHub (device flow), import, explorateur, éditeur de code, aperçu Git/GitHub, notes liées, puis création de zéro.
+7. **Navigateur** : spike webview, clé API de recherche, recherche au style Quartz, favoris, CSS par site.
 8. **Finitions et packaging** : `.AppImage`, `.deb`, `.rpm`, `.msi`.

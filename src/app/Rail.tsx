@@ -15,8 +15,13 @@ function RailButton({ section, active, onSelect }: { section: Section; active: b
       title={section.label}
       onClick={() => onSelect(section.id)}
       className="flex size-9 items-center justify-center rounded-lg text-q-text-2 transition-colors hover:bg-q-surface-2 hover:text-q-text"
-      // Couleur de la section, et fond de la même couleur à ~15 % (suffixe hex 26).
-      style={active ? { color: section.color, backgroundColor: `${section.color}26` } : undefined}
+      // Couleur de la section, et fond de la même couleur à 15 % (color-mix : la couleur peut être
+      // une variable CSS, comme l'accent pour l'Accueil).
+      style={
+        active
+          ? { color: section.color, backgroundColor: `color-mix(in srgb, ${section.color} 15%, transparent)` }
+          : undefined
+      }
     >
       <Icon size={18} strokeWidth={1.75} />
     </button>

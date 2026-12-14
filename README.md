@@ -40,8 +40,14 @@ npm run tauri build -- --debug --no-bundle   # binaire de debug seul : src-tauri
 
 Sous Wayland, Quartz n'enregistre pas de raccourci global : il faut lier `quartz --toggle` à un raccourci du compositeur et ajouter des règles de fenêtre pour l'overlay. L'onglet Paramètres affiche l'aide adaptée à votre compositeur. Voir [docs/linux-wayland.md](docs/linux-wayland.md) (Hyprland, GNOME, KDE).
 
+## Comptes
+
+La connexion (email ou Google) et la synchronisation des réglages sont optionnelles. Elles demandent une configuration Google Cloud / Firebase et un fichier `.env.local` (modèle : `.env.example`) : voir [docs/comptes.md](docs/comptes.md).
+
 ## Documentation
 
 - [docs/plan.md](docs/plan.md) : design général
 - [docs/etape-1-socle.md](docs/etape-1-socle.md) : plan de l'étape 1
 - [docs/etape-2a-parametres.md](docs/etape-2a-parametres.md) : plan de l'étape 2a
+- [docs/etape-2b-comptes.md](docs/etape-2b-comptes.md) : plan de l'étape 2b
+- [docs/comptes.md](docs/comptes.md) : configuration des comptes

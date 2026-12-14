@@ -1,3 +1,4 @@
+mod google;
 mod hyprland;
 mod launch;
 mod overlay;
@@ -20,6 +21,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -35,6 +37,7 @@ pub fn run() {
             let (machine, first_run) = settings::load(app.handle());
             app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
             app.manage(settings::BlurSuppressed::default());
+            app.manage(google::commands::GoogleState::default());
             settings::init_autostart(app.handle(), first_run);
             tray::create(app.handle())?;
             let wanted = shortcut::effective_shortcut(
@@ -72,6 +75,11 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            google::commands::google_access_token,
+            google::commands::google_cancel,
+            google::commands::google_sign_in,
+            google::commands::google_sign_out,
+            google::commands::google_status,
             overlay::hide_overlay,
             settings::get_machine_settings,
             settings::set_hide_on_blur,
