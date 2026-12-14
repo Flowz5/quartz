@@ -2851,6 +2851,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tauri-plugin-store",
+ "tempfile",
  "ureq",
  "url",
  "window-vibrancy 0.6.0",

@@ -6,6 +6,7 @@ mod session;
 mod settings;
 mod shortcut;
 mod tray;
+mod vault;
 
 use tauri::{Manager, WindowEvent};
 
