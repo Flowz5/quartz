@@ -99,7 +99,8 @@ async function token(): Promise<string> {
     return await googleAccessToken();
   } catch (e) {
     if ((e as { code?: unknown } | null)?.code === "reconnect") throw new AgendaError("reconnect", "Accès Google perdu");
-    throw new AgendaError("network", "Jeton Google indisponible");
+    const detail = (e as { message?: unknown } | null)?.message;
+    throw new AgendaError("network", typeof detail === "string" && detail ? `Jeton Google indisponible : ${detail}` : "Jeton Google indisponible");
   }
 }
 
@@ -116,7 +117,11 @@ async function request(url: string, init: RequestInit = {}): Promise<Raw> {
       throw new AgendaError("network", "Google injoignable");
     }
     if (res.status === 401 && attempt === 0) continue;
-    if (!res.ok) throw new AgendaError("http", `Erreur Google ${res.status}`, res.status);
+    if (!res.ok) {
+      const body = obj(await res.json().catch(() => ({})));
+      const message = str(obj(body.error).message) ?? `Erreur Google ${res.status}`;
+      throw new AgendaError("http", message, res.status);
+    }
     return obj(await res.json().catch(() => ({})));
   }
 }

@@ -45,6 +45,7 @@ const task = (id: string, due: string | null, o: Partial<Task> = {}): Task => ({
 });
 const auth = (o: { googleConnected?: boolean; hidden?: string[] } = {}) =>
   useAuth.setState({
+    status: "ready",
     user: { uid: "u1" },
     googleConnected: o.googleConnected ?? true,
     settings: { ...DEFAULT_ACCOUNT_SETTINGS, hiddenCalendars: o.hidden ?? [] },
@@ -262,4 +263,10 @@ test("compte en cours de chargement : la copie locale s'affiche, pas l'écran de
   render(<AgendaView />);
   expect(screen.queryByRole("heading", { name: "Agenda Google non connecté" })).toBeNull();
   expect(screen.getByText("Chargement…")).toBeInTheDocument();
+});
+
+test("erreur de Google : message affiché", () => {
+  agenda({ error: "Google Tasks API has not been used in project 123 before or it is disabled." });
+  render(<AgendaView />);
+  expect(screen.getByRole("status")).toHaveTextContent("Google : Google Tasks API has not been used");
 });

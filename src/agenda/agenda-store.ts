@@ -26,6 +26,8 @@ export interface AgendaState {
   access: "ok" | "none" | "lost";
   loading: boolean;
   offline: boolean;
+  /** Refus de Google (API désactivée, quota…) : son message, jusqu'au prochain succès. */
+  error: string | null;
   updatedAt: number | null;
   /** Compte auquel appartient le cache. */
   uid: string | null;
@@ -124,11 +126,14 @@ export const useAgenda = create<AgendaState>()(
             recent: recent.slice(0, MAX_MONTHS),
             access: "ok",
             offline: false,
+            error: null,
             updatedAt: Date.now(),
           });
         } catch (e) {
           if (stale()) return;
+          console.error("Agenda non mis à jour :", e);
           if (e instanceof AgendaError && e.kind === "reconnect") set({ access: "lost" });
+          else if (e instanceof AgendaError && e.kind === "http") set({ error: e.message, offline: false });
           else set({ offline: true });
         } finally {
           set({ loading: false });
@@ -141,6 +146,7 @@ export const useAgenda = create<AgendaState>()(
         access: "ok",
         loading: false,
         offline: false,
+        error: null,
         uid: null,
         pending: {},
         message: null,
@@ -201,7 +207,7 @@ export const useAgenda = create<AgendaState>()(
         resetFor(uid) {
           if (uid === get().uid) return;
           inflight = null;
-          set({ uid, ...EMPTY_CACHE, access: "ok", offline: false, loading: false });
+          set({ uid, ...EMPTY_CACHE, access: "ok", offline: false, error: null, loading: false });
         },
 
         clearMessage() {

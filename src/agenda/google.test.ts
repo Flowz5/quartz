@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { googleAccessToken } from "../account/auth-store";
-import { fetchCalendars, fetchEvents, fetchTasks, parseEvent, parseTask, setTaskDone } from "./google";
+import { fetchCalendars, fetchEvents, fetchTaskLists, fetchTasks, parseEvent, parseTask, setTaskDone } from "./google";
 
 vi.mock("../account/auth-store", () => ({ googleAccessToken: vi.fn() }));
 
@@ -151,4 +151,22 @@ test("setTaskDone : PATCH du statut", async () => {
   expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "PATCH", body: '{"status":"completed"}' });
   await setTaskDone(task, false);
   expect(fetchMock.mock.calls[1][1].body).toBe('{"status":"needsAction","completed":null}');
+});
+
+test("erreur HTTP : message de Google repris", async () => {
+  fetchMock.mockResolvedValueOnce(
+    new Response(JSON.stringify({ error: { code: 403, message: "Google Tasks API has not been used in project 123 before or it is disabled." } }), {
+      status: 403,
+    }),
+  );
+  await expect(fetchTaskLists()).rejects.toMatchObject({
+    kind: "http",
+    status: 403,
+    message: "Google Tasks API has not been used in project 123 before or it is disabled.",
+  });
+});
+
+test("jeton indisponible : message de l'erreur repris", async () => {
+  vi.mocked(googleAccessToken).mockReset().mockRejectedValue({ code: "network", message: "Trousseau verrouillé" });
+  await expect(fetchCalendars()).rejects.toMatchObject({ kind: "network", message: "Jeton Google indisponible : Trousseau verrouillé" });
 });

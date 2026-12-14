@@ -47,6 +47,7 @@ function Status() {
   const offline = useAgenda((s) => s.offline);
   const updatedAt = useAgenda((s) => s.updatedAt);
   const message = useAgenda((s) => s.message);
+  const error = useAgenda((s) => s.error);
 
   useEffect(() => {
     if (!message) return;
@@ -56,10 +57,10 @@ function Status() {
 
   const text =
     message ??
-    (loading ? "Mise à jour…" : offline ? `Hors ligne · mis à jour ${updatedAt ? relativeAgo(updatedAt, Date.now()) : "jamais"}` : null);
+    (loading ? "Mise à jour…" : error ? `Google : ${error}` : offline ? `Hors ligne · mis à jour ${updatedAt ? relativeAgo(updatedAt, Date.now()) : "jamais"}` : null);
   if (!text) return null;
   return (
-    <div role="status" className="absolute right-[15.5rem] bottom-3 rounded-md border border-q-border bg-q-surface-2 px-2.5 py-1 text-xs text-q-text-2">
+    <div role="status" title={text} className="absolute right-[15.5rem] bottom-3 max-w-[60%] truncate rounded-md border border-q-border bg-q-surface-2 px-2.5 py-1 text-xs text-q-text-2">
       {text}
     </div>
   );

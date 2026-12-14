@@ -69,6 +69,7 @@ beforeEach(() => {
     recent: [],
     pending: {},
     message: null,
+    error: null,
   });
 });
 afterEach(() => vi.useRealTimers());
@@ -247,4 +248,12 @@ test("changement de compte pendant un chargement : la réponse est ignorée", as
   cals.resolve(CALS);
   await r;
   expect(state()).toMatchObject({ uid: "u2", calendars: [], events: {}, updatedAt: null });
+});
+
+test("erreur de Google : message gardé, pas « hors ligne », effacé au succès suivant", async () => {
+  vi.mocked(google.fetchTaskLists).mockRejectedValueOnce(new AgendaError("http", "API désactivée", 403));
+  await state().refresh();
+  expect(state()).toMatchObject({ offline: false, error: "API désactivée" });
+  await state().refresh();
+  expect(state().error).toBeNull();
 });
