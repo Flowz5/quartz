@@ -72,8 +72,8 @@ test("connexion : réglages suivis et accent appliqué ; déconnexion : défauts
   const cb = vi.mocked(authApi.onUserChanged).mock.calls[0][0];
   cb(USER);
   await vi.waitFor(() => expect(subscribeAccountSettings).toHaveBeenCalledWith("u1", expect.any(Function)));
-  vi.mocked(subscribeAccountSettings).mock.calls[0][1]({ accent: "citrine" });
-  expect(useAuth.getState().settings).toEqual({ accent: "citrine" });
+  vi.mocked(subscribeAccountSettings).mock.calls[0][1]({ ...DEFAULT_ACCOUNT_SETTINGS, accent: "citrine" });
+  expect(useAuth.getState().settings).toEqual({ ...DEFAULT_ACCOUNT_SETTINGS, accent: "citrine" });
   expect(document.documentElement.style.getPropertyValue("--q-accent")).toBe("#E8B75A");
   cb(null);
   await vi.waitFor(() => expect(useAuth.getState().user).toBeNull());

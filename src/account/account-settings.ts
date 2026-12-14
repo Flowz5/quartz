@@ -15,16 +15,26 @@ export type AccentId = keyof typeof ACCENTS;
 /** Réglages « compte », synchronisés via Firestore (users/{uid}/settings/account). */
 export interface AccountSettings {
   accent: AccentId;
+  /** Agendas Google masqués (un nouvel agenda est donc affiché par défaut). */
+  hiddenCalendars: string[];
+  /** Listes Google Tasks masquées. */
+  hiddenTaskLists: string[];
 }
 
-export const DEFAULT_ACCOUNT_SETTINGS: AccountSettings = { accent: "quartz" };
+export const DEFAULT_ACCOUNT_SETTINGS: AccountSettings = { accent: "quartz", hiddenCalendars: [], hiddenTaskLists: [] };
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 const isAccent = (v: unknown): v is AccentId => typeof v === "string" && Object.keys(ACCENTS).includes(v);
 
 /** Lit le document tel qu'il est stocké ; champ absent ou invalide → valeur par défaut, champ par champ. */
 export function parseAccountSettings(data: unknown): AccountSettings {
   const d = (typeof data === "object" && data !== null ? data : {}) as Record<string, unknown>;
-  return { accent: isAccent(d.accent) ? d.accent : DEFAULT_ACCOUNT_SETTINGS.accent };
+  return {
+    accent: isAccent(d.accent) ? d.accent : DEFAULT_ACCOUNT_SETTINGS.accent,
+    hiddenCalendars: strings(d.hiddenCalendars),
+    hiddenTaskLists: strings(d.hiddenTaskLists),
+  };
 }
 
 export function applyAccent(id: AccentId): void {
