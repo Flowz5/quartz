@@ -8,6 +8,8 @@ const FIREBASE: Record<string, string> = {
   "auth/missing-password": "Mot de passe manquant",
   "auth/network-request-failed": "Pas de connexion internet",
   "auth/credential-already-in-use": "Ce compte Google est déjà lié à un autre compte Quartz",
+  "auth/provider-already-linked": "Un compte Google est déjà lié à ce compte",
+  "auth/user-mismatch": "Ce compte Google n'est pas celui lié à votre compte Quartz",
   "auth/too-many-requests": "Trop de tentatives, réessayez plus tard",
 };
 

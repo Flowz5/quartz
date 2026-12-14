@@ -8,6 +8,8 @@ test.each([
   [{ code: "auth/invalid-email" }, "Adresse email invalide"],
   [{ code: "auth/network-request-failed" }, "Pas de connexion internet"],
   [{ code: "auth/credential-already-in-use" }, "Ce compte Google est déjà lié à un autre compte Quartz"],
+  [{ code: "auth/provider-already-linked" }, "Un compte Google est déjà lié à ce compte"],
+  [{ code: "auth/user-mismatch" }, "Ce compte Google n'est pas celui lié à votre compte Quartz"],
   [{ code: "auth/too-many-requests" }, "Trop de tentatives, réessayez plus tard"],
   [{ code: "denied", message: "Connexion Google refusée" }, "Connexion Google refusée"],
   [{ code: "keyring", message: "Trousseau système indisponible : x" }, "Trousseau système indisponible : x"],

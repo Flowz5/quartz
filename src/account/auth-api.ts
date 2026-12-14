@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   linkWithCredential,
+  reauthenticateWithCredential,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithCredential,
@@ -41,6 +42,13 @@ function toAccountUser(u: User): AccountUser {
   return { uid: u.uid, email: u.email, displayName: u.displayName, providers };
 }
 
+/** Utilisateur Firebase actuel. Sert à relire les fournisseurs après une liaison :
+ *  onAuthStateChanged ne se déclenche que si l'uid change. */
+export function currentUser(): AccountUser | null {
+  const u = getFirebase()?.auth.currentUser;
+  return u ? toAccountUser(u) : null;
+}
+
 export function onUserChanged(cb: (u: AccountUser | null) => void): () => void {
   return onAuthStateChanged(auth(), (u) => cb(u ? toAccountUser(u) : null));
 }
@@ -58,7 +66,7 @@ export function sendPasswordReset(email: string): Promise<void> {
 }
 
 /** Connexion Google côté Rust (navigateur système), puis passage du jeton à Firebase.
- *  Si Firebase refuse, le jeton déjà rangé dans le trousseau est retiré. */
+ *  Si Firebase refuse, le jeton déjà rangé dans le trousseau est retiré (sans révocation chez Google). */
 async function withGoogle(use: (cred: OAuthCredential) => Promise<unknown>): Promise<void> {
   const { idToken, accessToken } = await invoke<GoogleCredential>("google_sign_in");
   try {
@@ -81,12 +89,27 @@ export function linkGoogle(): Promise<void> {
   });
 }
 
+/** Reprend l'accès Google d'un compte déjà connecté. Échoue (`auth/user-mismatch`) si l'utilisateur
+ *  choisit un autre compte Google que celui lié : on ne change jamais de compte Quartz ici. */
+export function reconnectGoogle(): Promise<void> {
+  return withGoogle((cred) => {
+    const user = auth().currentUser;
+    if (!user) throw new Error("Aucun compte connecté");
+    return reauthenticateWithCredential(user, cred);
+  });
+}
+
 export function cancelGoogle(): Promise<void> {
   return invoke("google_cancel");
 }
 
 export function googleStatus(): Promise<boolean> {
   return invoke<boolean>("google_status");
+}
+
+/** Jeton d'accès Google (API Agenda et Tasks). Rejette avec `{ code: "reconnect" }` si l'accès est perdu. */
+export function getGoogleAccessToken(): Promise<string> {
+  return invoke<string>("google_access_token");
 }
 
 export async function signOut(): Promise<void> {

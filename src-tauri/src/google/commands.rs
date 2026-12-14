@@ -18,7 +18,6 @@ use super::secrets;
 use crate::overlay;
 
 const TOKEN_ENDPOINT: &str = "https://oauth2.googleapis.com/token";
-const REVOKE_ENDPOINT: &str = "https://oauth2.googleapis.com/revoke";
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// Marge avant expiration en dessous de laquelle le jeton d'accès est rafraîchi.
 const EXPIRY_MARGIN: Duration = Duration::from_secs(60);
@@ -57,14 +56,14 @@ pub struct GoogleCredential {
     pub access_token: String,
 }
 
-/// Identifiants du client OAuth « Application de bureau ». Le code secret est facultatif :
-/// la console Google ne l'affiche plus toujours, et le PKCE protège l'échange.
+/// Identifiants du client OAuth « Application de bureau ». Google exige le code secret à
+/// l'échange du code, même avec PKCE.
 fn client_config<'a>(
     id: Option<&'a str>,
     secret: Option<&'a str>,
-) -> Result<(&'a str, Option<&'a str>), GoogleError> {
-    match id {
-        Some(id) if !id.is_empty() => Ok((id, secret.filter(|s| !s.is_empty()))),
+) -> Result<(&'a str, &'a str), GoogleError> {
+    match (id, secret) {
+        (Some(id), Some(secret)) if !id.is_empty() && !secret.is_empty() => Ok((id, secret)),
         _ => Err(GoogleError::new(
             GoogleErrorCode::NotConfigured,
             "Connexion Google non configurée (voir docs/comptes.md)",
@@ -72,23 +71,21 @@ fn client_config<'a>(
     }
 }
 
-fn client() -> Result<(&'static str, Option<&'static str>), GoogleError> {
+fn client() -> Result<(&'static str, &'static str), GoogleError> {
     client_config(
         option_env!("QUARTZ_GOOGLE_CLIENT_ID"),
         option_env!("QUARTZ_GOOGLE_CLIENT_SECRET"),
     )
 }
 
-/// Formulaire envoyé au point de terminaison de jetons, avec le secret s'il est configuré.
+/// Formulaire envoyé au point de terminaison de jetons, avec les identifiants du client.
 fn with_client<'a>(
     mut form: Vec<(&'a str, &'a str)>,
     client_id: &'a str,
-    client_secret: Option<&'a str>,
+    client_secret: &'a str,
 ) -> Vec<(&'a str, &'a str)> {
     form.push(("client_id", client_id));
-    if let Some(secret) = client_secret {
-        form.push(("client_secret", secret));
-    }
+    form.push(("client_secret", client_secret));
     form
 }
 
@@ -241,26 +238,23 @@ pub async fn google_access_token(state: State<'_, GoogleState>) -> Result<String
     }
 }
 
-/// Vrai si un refresh token Google est présent dans le trousseau.
+/// Vrai si un refresh token Google est présent dans le trousseau. Asynchrone : l'accès au
+/// trousseau peut attendre un déverrouillage et ne doit pas bloquer le thread principal.
 #[tauri::command]
-pub fn google_status() -> Result<bool, GoogleError> {
-    Ok(secrets::load_refresh_token()?.is_some())
+pub async fn google_status() -> Result<bool, GoogleError> {
+    tauri::async_runtime::spawn_blocking(|| Ok(secrets::load_refresh_token()?.is_some()))
+        .await
+        .map_err(other)?
 }
 
-/// Révoque le jeton (sans en attendre le succès), puis l'efface du trousseau.
+/// Oublie l'accès Google sur cette machine : efface le jeton du trousseau. Pas de révocation
+/// chez Google, qui retirerait l'autorisation de Quartz sur toutes les machines du compte.
 #[tauri::command]
 pub async fn google_sign_out(state: State<'_, GoogleState>) -> Result<(), GoogleError> {
     state.clear();
-    tauri::async_runtime::spawn_blocking(|| {
-        if let Ok(Some(refresh)) = secrets::load_refresh_token() {
-            let _ = agent()
-                .post(REVOKE_ENDPOINT)
-                .send_form([("token", refresh.as_str())]);
-        }
-        secrets::delete_refresh_token()
-    })
-    .await
-    .map_err(other)?
+    tauri::async_runtime::spawn_blocking(secrets::delete_refresh_token)
+        .await
+        .map_err(other)?
 }
 
 #[cfg(test)]
@@ -279,9 +273,13 @@ mod tests {
         );
     }
     #[test]
-    fn secret_facultatif() {
-        assert_eq!(client_config(Some("id"), None), Ok(("id", None)));
-        assert_eq!(client_config(Some("id"), Some("")), Ok(("id", None)));
-        assert_eq!(client_config(Some("id"), Some("s")), Ok(("id", Some("s"))));
+    fn secret_requis() {
+        for secret in [None, Some("")] {
+            assert_eq!(
+                client_config(Some("id"), secret).unwrap_err().code,
+                GoogleErrorCode::NotConfigured
+            );
+        }
+        assert_eq!(client_config(Some("id"), Some("s")), Ok(("id", "s")));
     }
 }

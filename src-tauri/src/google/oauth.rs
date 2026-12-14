@@ -126,6 +126,7 @@ pub struct TokenResponse {
 #[derive(Deserialize)]
 struct TokenError {
     error: String,
+    error_description: Option<String>,
 }
 
 /// Interprète la réponse du point de terminaison de jetons (échange ou rafraîchissement).
@@ -138,10 +139,16 @@ pub fn parse_token_response(status: u16, body: &str) -> Result<TokenResponse, Go
             GoogleErrorCode::Reconnect,
             "Accès Google expiré ou révoqué, reconnectez Google",
         )),
-        Ok(e) => Err(GoogleError::new(
-            GoogleErrorCode::Other,
-            format!("Erreur Google ({status}) : {}", e.error),
-        )),
+        Ok(e) => {
+            let detail = e
+                .error_description
+                .map(|d| format!(", {d}"))
+                .unwrap_or_default();
+            Err(GoogleError::new(
+                GoogleErrorCode::Other,
+                format!("Erreur Google ({status}) : {}{detail}", e.error),
+            ))
+        }
         Err(_) => Err(GoogleError::new(
             GoogleErrorCode::Other,
             format!("Erreur Google ({status})"),
@@ -259,6 +266,18 @@ mod tests {
                 .unwrap_err()
                 .code,
             GoogleErrorCode::Other
+        );
+    }
+    #[test]
+    fn jetons_erreur_avec_description() {
+        let e = parse_token_response(
+            400,
+            r#"{"error":"invalid_request","error_description":"client_secret is missing."}"#,
+        )
+        .unwrap_err();
+        assert_eq!(
+            e.message,
+            "Erreur Google (400) : invalid_request, client_secret is missing."
         );
     }
     #[test]

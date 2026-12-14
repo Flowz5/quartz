@@ -5,7 +5,7 @@ import {
   subscribeAccountSettings,
   type AccountSettings,
 } from "./account-settings";
-import { googleStatus, onUserChanged, type AccountUser } from "./auth-api";
+import { currentUser, getGoogleAccessToken, googleStatus, onUserChanged, type AccountUser } from "./auth-api";
 import { authErrorMessage } from "./errors";
 import { getFirebase } from "./firebase";
 
@@ -37,10 +37,27 @@ export const useAuth = create<AuthState>((set) => ({
     } catch (e) {
       set({ error: authErrorMessage(e) });
     } finally {
-      set({ pending: null, googleConnected: await readGoogleStatus() });
+      // Relit l'utilisateur : une liaison ajoute un fournisseur sans déclencher onUserChanged.
+      const user = currentUser();
+      set({ pending: null, googleConnected: await readGoogleStatus(), ...(user ? { user } : {}) });
     }
   },
 }));
+
+/** Relit la présence du jeton Google dans le trousseau de cette machine. */
+export async function refreshGoogle(): Promise<void> {
+  useAuth.setState({ googleConnected: await readGoogleStatus() });
+}
+
+/** Jeton d'accès Google ; un accès perdu (`reconnect`) bascule l'interface sur « Reconnecter Google ». */
+export async function googleAccessToken(): Promise<string> {
+  try {
+    return await getGoogleAccessToken();
+  } catch (e) {
+    if ((e as { code?: unknown } | null)?.code === "reconnect") useAuth.setState({ googleConnected: false });
+    throw e;
+  }
+}
 
 /** Branche l'état sur Firebase Auth. À appeler une fois au démarrage. */
 export function initAuth(): void {

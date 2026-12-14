@@ -1,9 +1,9 @@
 import { LogIn } from "lucide-react";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { BUTTON } from "../settings/ShortcutField";
 import { Group, Row } from "../settings/ui";
 import * as authApi from "./auth-api";
-import { useAuth } from "./auth-store";
+import { refreshGoogle, useAuth } from "./auth-store";
 
 const INPUT =
   "w-64 rounded-md border border-q-border bg-q-bg px-2.5 py-1 text-sm text-q-text outline-none focus:border-q-accent";
@@ -132,7 +132,7 @@ function GoogleRow({ user }: { user: authApi.AccountUser }) {
     content = <span className="text-sm text-q-text-2">Connecté</span>;
   } else if (isProvider) {
     content = (
-      <button type="button" className={BUTTON} onClick={() => void run("google", authApi.signInWithGoogle)}>
+      <button type="button" className={BUTTON} onClick={() => void run("google", authApi.reconnectGoogle)}>
         Reconnecter Google
       </button>
     );
@@ -155,6 +155,11 @@ export function AccountGroup() {
   const user = useAuth((s) => s.user);
   const error = useAuth((s) => s.error);
   const run = useAuth((s) => s.run);
+
+  // L'accès Google a pu être perdu depuis le dernier affichage (révocation, trousseau vidé).
+  useEffect(() => {
+    if (user) void refreshGoogle();
+  }, [user]);
 
   let body;
   if (status === "unconfigured") {

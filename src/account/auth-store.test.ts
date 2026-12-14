@@ -1,11 +1,16 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import * as authApi from "./auth-api";
-import { initAuth, useAuth } from "./auth-store";
+import { googleAccessToken, initAuth, refreshGoogle, useAuth } from "./auth-store";
 import { getFirebase } from "./firebase";
 import { DEFAULT_ACCOUNT_SETTINGS, subscribeAccountSettings } from "./account-settings";
 
 vi.mock("./firebase", () => ({ getFirebase: vi.fn() }));
-vi.mock("./auth-api", () => ({ onUserChanged: vi.fn(() => () => {}), googleStatus: vi.fn() }));
+vi.mock("./auth-api", () => ({
+  onUserChanged: vi.fn(() => () => {}),
+  googleStatus: vi.fn(),
+  currentUser: vi.fn(() => null),
+  getGoogleAccessToken: vi.fn(),
+}));
 vi.mock("./account-settings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./account-settings")>()),
   subscribeAccountSettings: vi.fn(() => unsubscribe),
@@ -75,4 +80,26 @@ test("connexion : réglages suivis et accent appliqué ; déconnexion : défauts
   expect(unsubscribe).toHaveBeenCalled();
   expect(useAuth.getState().settings).toEqual(DEFAULT_ACCOUNT_SETTINGS);
   expect(document.documentElement.style.getPropertyValue("--q-accent")).toBe("#8AB8E0");
+});
+
+test("run : relit l'utilisateur courant (fournisseurs ajoutés par une liaison)", async () => {
+  useAuth.setState({ user: { ...USER, providers: ["password"] } });
+  vi.mocked(authApi.currentUser).mockReturnValue({ ...USER, providers: ["password", "google.com"] });
+  await useAuth.getState().run("google", () => Promise.resolve());
+  expect(useAuth.getState().user?.providers).toEqual(["password", "google.com"]);
+});
+
+test("googleAccessToken : reconnect → googleConnected false et erreur relancée", async () => {
+  useAuth.setState({ googleConnected: true });
+  const err = { code: "reconnect", message: "Accès Google expiré ou révoqué, reconnectez Google" };
+  vi.mocked(authApi.getGoogleAccessToken).mockRejectedValue(err);
+  await expect(googleAccessToken()).rejects.toEqual(err);
+  expect(useAuth.getState().googleConnected).toBe(false);
+});
+
+test("refreshGoogle relit le trousseau", async () => {
+  vi.mocked(authApi.googleStatus).mockResolvedValue(false);
+  useAuth.setState({ googleConnected: true });
+  await refreshGoogle();
+  expect(useAuth.getState().googleConnected).toBe(false);
 });

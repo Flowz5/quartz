@@ -13,6 +13,8 @@ vi.mock("./auth-api", () => ({
   sendPasswordReset: vi.fn(() => Promise.resolve()),
   signInWithGoogle: vi.fn(() => Promise.resolve()),
   linkGoogle: vi.fn(() => Promise.resolve()),
+  reconnectGoogle: vi.fn(() => Promise.resolve()),
+  currentUser: vi.fn(() => null),
   cancelGoogle: vi.fn(() => Promise.resolve()),
   googleStatus: vi.fn(() => Promise.resolve(false)),
   signOut: vi.fn(() => Promise.resolve()),
@@ -77,11 +79,19 @@ test("compte email sans Google : bouton Lier un compte Google → linkGoogle", a
   expect(authApi.linkGoogle).toHaveBeenCalled();
 });
 
-test("Google fournisseur mais trousseau vide : bouton Reconnecter Google → signInWithGoogle", async () => {
+test("Google fournisseur mais trousseau vide : bouton Reconnecter Google → reconnectGoogle", async () => {
   useAuth.setState({ user: { ...EMAIL_USER, providers: ["google.com"] }, googleConnected: false });
   render(<AccountGroup />);
   await userEvent.click(screen.getByRole("button", { name: "Reconnecter Google" }));
-  expect(authApi.signInWithGoogle).toHaveBeenCalled();
+  expect(authApi.reconnectGoogle).toHaveBeenCalled();
+  expect(authApi.signInWithGoogle).not.toHaveBeenCalled();
+});
+
+test("à l'affichage, l'état Google est relu dans le trousseau", async () => {
+  vi.mocked(authApi.googleStatus).mockResolvedValue(false);
+  useAuth.setState({ user: { ...EMAIL_USER, providers: ["google.com"] }, googleConnected: true });
+  render(<AccountGroup />);
+  expect(await screen.findByRole("button", { name: "Reconnecter Google" })).toBeInTheDocument();
 });
 
 test("connecté avec Google : « Connecté » et Se déconnecter → signOut", async () => {
