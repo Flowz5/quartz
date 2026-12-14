@@ -60,8 +60,8 @@ test("Échap vide d'abord la saisie, puis masque", async () => {
 test("cliquer sur une icône change de section", async () => {
   const user = userEvent.setup();
   render(<Shell />);
-  await user.click(screen.getByRole("button", { name: "Agenda" }));
-  expect(screen.getByRole("heading", { name: "Agenda" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Projets" }));
+  expect(screen.getByRole("heading", { name: "Projets" })).toBeInTheDocument();
 });
 
 test("Ctrl+K remet le focus dans la palette", async () => {
@@ -88,22 +88,22 @@ test("open-section change de section", async () => {
 
 test("taper affiche les résultats à la place de la section, vider la saisie la rend", async () => {
   const user = userEvent.setup();
-  useShell.setState({ section: "agenda" });
+  useShell.setState({ section: "projects" });
   render(<Shell />);
-  await user.type(screen.getByRole("searchbox"), "agen");
-  expect(screen.queryByRole("heading", { name: "Agenda" })).toBeNull();
-  expect(screen.getByRole("option", { name: /Agenda/ })).toHaveAttribute("aria-selected", "true");
+  await user.type(screen.getByRole("searchbox"), "proj");
+  expect(screen.queryByRole("heading", { name: "Projets" })).toBeNull();
+  expect(screen.getByRole("option", { name: /Projets/ })).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Escape}");
-  expect(screen.getByRole("heading", { name: "Agenda" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Projets" })).toBeVisible();
   expect(screen.queryByRole("listbox")).toBeNull();
 });
 
 test("une saisie faite d'espaces garde la section", async () => {
   const user = userEvent.setup();
-  useShell.setState({ section: "agenda" });
+  useShell.setState({ section: "projects" });
   render(<Shell />);
   await user.type(screen.getByRole("searchbox"), "   ");
-  expect(screen.getByRole("heading", { name: "Agenda" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Projets" })).toBeVisible();
 });
 
 test("Accueil, saisie vide : Récents puis Sections", () => {
@@ -197,7 +197,7 @@ test("Entrée sans résultat ne fait rien", async () => {
 
 test("la confirmation reste visible après avoir vidé la saisie", async () => {
   const { usePalette } = await import("../palette/palette-store");
-  useShell.setState({ section: "agenda" });
+  useShell.setState({ section: "projects" });
   render(<Shell />);
   act(() => usePalette.getState().showFlash("Ajouté à Inbox"));
   expect(screen.getByRole("status")).toHaveTextContent("Ajouté à Inbox");
