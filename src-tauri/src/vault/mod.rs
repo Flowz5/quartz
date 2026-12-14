@@ -5,4 +5,5 @@
 #![allow(dead_code)]
 
 pub mod error;
+pub mod files;
 pub mod paths;

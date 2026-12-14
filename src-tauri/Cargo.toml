@@ -34,6 +34,7 @@ url = "2.5.9"
 ureq = "3.6.0"
 tauri-plugin-opener = "2.7.3"
 keyring-core = "1"
+trash = "5"
 
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.6"
