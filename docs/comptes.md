@@ -6,10 +6,12 @@ Projet utilisé : **`quartz-9fbf7`** (offre Spark, gratuite).
 
 ## 1. Google Cloud
 
+Activer d'abord les deux API dans la bibliothèque d'API : [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=quartz-9fbf7) et [Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=quartz-9fbf7). Sans elles, la connexion Google marche mais l'Agenda affiche « Google : … has not been used in project … or it is disabled ».
+
 Dans la [console Google Cloud](https://console.cloud.google.com/auth/overview?project=quartz-9fbf7), section **Google Auth Platform** :
 
 1. **Branding** : nom `Quartz`, adresse d'assistance et coordonnées du développeur. Pas de logo : un logo déclenche une validation par Google. Pour pouvoir publier, Google demande aussi une page d'accueil et des règles de confidentialité. Des adresses sur le domaine Firebase du projet suffisent (`https://quartz-9fbf7.firebaseapp.com`, `https://quartz-9fbf7.firebaseapp.com/confidentialite`), avec `quartz-9fbf7.firebaseapp.com` dans les domaines autorisés.
-2. **Accès aux données** : ajouter les scopes suivants. Ceux de l'Agenda et de Tasks n'apparaissent qu'une fois les API activées (bibliothèque d'API : *Google Calendar API* et *Google Tasks API*) ; sinon, les coller dans « Ajouter manuellement ».
+2. **Accès aux données** : ajouter les scopes suivants. Ceux de l'Agenda et de Tasks n'apparaissent qu'une fois les API activées (voir plus haut) ; sinon, les coller dans « Ajouter manuellement ».
    - `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`
    - `https://www.googleapis.com/auth/calendar.events`
    - `https://www.googleapis.com/auth/calendar.readonly`
