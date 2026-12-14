@@ -65,6 +65,9 @@ const agenda = (o: Partial<ReturnType<typeof useAgenda.getState>> = {}) =>
     events: { "2026-11": [], "2026-12": [], "2027-01": [] },
     pending: {},
     message: null,
+    card: null,
+    lastCalendarId: null,
+    lastListId: null,
     ...actions,
     ...o,
   });
@@ -270,4 +273,36 @@ test("erreur de Google : message affiché", () => {
   agenda({ error: "Google Tasks API has not been used in project 123 before or it is disabled." });
   render(<AgendaView />);
   expect(screen.getByRole("status")).toHaveTextContent("Google : Google Tasks API has not been used");
+});
+
+test("clic sur un jour du mois : formulaire en journée entière ce jour-là", async () => {
+  const user = userEvent.setup();
+  render(<AgendaView />);
+  await user.click(screen.getByRole("gridcell", { name: "lundi 7 décembre 2026" }));
+  expect(useAgenda.getState().card).toMatchObject({ kind: "event-form", draft: { allDay: true, startDate: "2026-12-07", calendarId: "a" } });
+  expect(screen.getByRole("textbox", { name: "Titre" })).toBeInTheDocument();
+});
+
+test("clic sur un événement : la fiche, pas un formulaire", async () => {
+  const user = userEvent.setup();
+  agenda({ events: { "2026-11": [], "2026-12": [ev("Ciné", 8, 20)], "2027-01": [] } });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("button", { name: /Ciné/ }));
+  expect(useAgenda.getState().card).toMatchObject({ kind: "event" });
+});
+
+test("aucun agenda modifiable ni liste : le clic ne fait rien", async () => {
+  const user = userEvent.setup();
+  agenda({ calendars: CALS.map((c) => ({ ...c, writable: false })), taskLists: [] });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("gridcell", { name: "lundi 7 décembre 2026" }));
+  expect(useAgenda.getState().card).toBeNull();
+});
+
+test("aucun agenda modifiable mais une liste : formulaire de tâche", async () => {
+  const user = userEvent.setup();
+  agenda({ calendars: CALS.map((c) => ({ ...c, writable: false })) });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("gridcell", { name: "lundi 7 décembre 2026" }));
+  expect(useAgenda.getState().card).toMatchObject({ kind: "task-form", draft: { due: "2026-12-07", listId: "l" } });
 });

@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { hideOverlay } from "../app/overlay";
 import { Shell } from "../app/Shell";
 import { useShell } from "../app/shell-store";
+import { useAgenda } from "./agenda-store";
 import { EventCard } from "./EventCard";
 import type { AgendaEvent } from "./google";
 
@@ -17,7 +18,7 @@ vi.mock("../app/overlay", () => ({
 }));
 vi.mock("../settings/api", () => ({ getMachineSettings: vi.fn(() => new Promise(() => {})) }));
 
-const CAL = { id: "a", name: "Fac", color: "#9a9cff", primary: false, writable: true };
+const CAL = { id: "a", name: "Fac", color: "#9a9cff", primary: false, writable: false };
 const TP: AgendaEvent = {
   id: "e",
   calendarId: "a",
@@ -31,7 +32,12 @@ const TP: AgendaEvent = {
   recurring: false,
 };
 
-beforeEach(() => vi.clearAllMocks());
+const deleteEvent = vi.fn(() => Promise.resolve());
+const openCard = vi.fn();
+beforeEach(() => {
+  vi.clearAllMocks();
+  useAgenda.setState({ deleteEvent, openCard });
+});
 
 test("fiche : heures, agenda, lieu, lien Google", async () => {
   const user = userEvent.setup();
@@ -88,4 +94,58 @@ test("Échap ferme la fiche sans masquer Quartz", async () => {
   await user.keyboard("{Escape}");
   expect(onClose).toHaveBeenCalled();
   expect(hideOverlay).not.toHaveBeenCalled();
+});
+
+const W = { ...CAL, writable: true };
+
+test("agenda en lecture seule : ni Modifier ni Supprimer", () => {
+  render(<EventCard event={TP} calendar={CAL} onClose={vi.fn()} />);
+  expect(screen.queryByRole("button", { name: "Modifier" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();
+});
+
+test("Modifier ouvre le formulaire rempli", async () => {
+  const user = userEvent.setup();
+  render(<EventCard event={TP} calendar={W} onClose={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: "Modifier" }));
+  expect(openCard).toHaveBeenCalledWith({
+    kind: "event-form",
+    draft: expect.objectContaining({ title: "TP", startTime: "14:00", location: "B12" }),
+    existing: TP,
+  });
+});
+
+test("Supprimer demande confirmation, puis deleteEvent ; Annuler ne supprime rien", async () => {
+  const user = userEvent.setup();
+  const onClose = vi.fn();
+  render(<EventCard event={TP} calendar={W} onClose={onClose} />);
+  await user.click(screen.getByRole("button", { name: "Supprimer" }));
+  expect(screen.getByText("Supprimer cet événement ?")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Annuler" }));
+  expect(deleteEvent).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Supprimer" }));
+  await user.click(screen.getByRole("button", { name: "Supprimer" }));
+  expect(deleteEvent).toHaveBeenCalledWith(TP);
+  expect(onClose).toHaveBeenCalled();
+});
+
+test("suppression refusée : message, fiche gardée", async () => {
+  const user = userEvent.setup();
+  const onClose = vi.fn();
+  deleteEvent.mockRejectedValueOnce(new Error("Refusé"));
+  render(<EventCard event={TP} calendar={W} onClose={onClose} />);
+  await user.click(screen.getByRole("button", { name: "Supprimer" }));
+  await user.click(screen.getByRole("button", { name: "Supprimer" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Refusé");
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test("occurrence : mention, lien vers la série, « Supprimer cette occurrence ? »", async () => {
+  const user = userEvent.setup();
+  render(<EventCard event={{ ...TP, recurring: true }} calendar={W} onClose={vi.fn()} />);
+  expect(screen.getByText("Occurrence d'une série")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Modifier la série dans Google Agenda" }));
+  expect(openUrl).toHaveBeenCalledWith("https://cal/x");
+  await user.click(screen.getByRole("button", { name: "Supprimer" }));
+  expect(screen.getByText("Supprimer cette occurrence ?")).toBeInTheDocument();
 });

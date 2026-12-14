@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgendaEvent, Task } from "./google";
@@ -20,8 +20,8 @@ const ev = (id: string, start: Date, end: Date, allDay = false): AgendaEvent => 
 });
 const colors = new Map([["a", "#A98BE0"]]);
 const ANCHOR = new Date(2026, 11, 9);
-const renderWeek = (events: AgendaEvent[], tasks: Task[] = [], onOpenEvent = vi.fn()) =>
-  render(<WeekView anchor={ANCHOR} events={events} tasks={tasks} colors={colors} onOpenEvent={onOpenEvent} />);
+const renderWeek = (events: AgendaEvent[], tasks: Task[] = [], onOpenEvent = vi.fn(), onCreateAt = vi.fn()) =>
+  render(<WeekView anchor={ANCHOR} events={events} tasks={tasks} colors={colors} onOpenEvent={onOpenEvent} onCreateAt={onCreateAt} />);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -87,4 +87,19 @@ test("clic sur un événement : ouverture de la fiche", async () => {
   renderWeek([e], [], onOpen);
   await user.click(screen.getByRole("button", { name: /^TP/ }));
   expect(onOpen).toHaveBeenCalledWith(e);
+});
+
+test("clic à 14:40 dans la grille : création à cette heure", () => {
+  const onCreate = vi.fn();
+  renderWeek([], [], vi.fn(), onCreate);
+  fireEvent.click(screen.getByRole("gridcell", { name: "mardi 8 décembre" }), { clientY: 14 * 48 + 32 });
+  expect(onCreate).toHaveBeenCalledWith(new Date(2026, 11, 8), 14 * 60 + 40);
+});
+
+test("clic sur un événement de la grille : pas de création", async () => {
+  const user = userEvent.setup();
+  const onCreate = vi.fn();
+  renderWeek([ev("TP", new Date(2026, 11, 8, 14), new Date(2026, 11, 8, 16))], [], vi.fn(), onCreate);
+  await user.click(screen.getByRole("button", { name: /^TP/ }));
+  expect(onCreate).not.toHaveBeenCalled();
 });
