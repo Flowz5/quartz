@@ -1,4 +1,7 @@
 import { useEffect, useRef } from "react";
+import { PaletteResults } from "../palette/PaletteResults";
+import { useMachineSettings } from "../settings/machine-store";
+import { usePaletteKeys, usePaletteResults, usePaletteSelection } from "../palette/use-palette";
 import { hideOverlay, onOpenSection, onOverlayShown } from "./overlay";
 import { PaletteBar } from "./PaletteBar";
 import { Rail } from "./Rail";
@@ -11,6 +14,18 @@ export function Shell() {
   const setSection = useShell((s) => s.setSection);
   const setQuery = useShell((s) => s.setQuery);
   const paletteRef = useRef<HTMLInputElement>(null);
+  const groups = usePaletteResults(query, section);
+  usePaletteSelection(groups, query);
+  const onPaletteKey = usePaletteKeys(groups);
+  const searching = query.trim() !== "";
+
+  // Réglages machine utiles à la palette (chemin de la vault…).
+  useEffect(() => {
+    useMachineSettings
+      .getState()
+      .load()
+      .catch((e: unknown) => console.error("Réglages machine illisibles :", e));
+  }, []);
 
   // Focus sur la palette au montage (le premier `overlay-shown` part avant le chargement de
   // la page et n'est jamais reçu), puis à chaque affichage de l'overlay.
@@ -62,8 +77,14 @@ export function Shell() {
     <div className="flex h-full overflow-hidden rounded-[14px] border border-q-border bg-q-surface/97 text-q-text">
       <Rail active={section} onSelect={setSection} />
       <main className="flex min-w-0 flex-1 flex-col">
-        <PaletteBar ref={paletteRef} value={query} onChange={setQuery} />
-        <SectionView id={section} />
+        <PaletteBar ref={paletteRef} value={query} onChange={setQuery} onKeyDown={onPaletteKey} />
+        {(searching || section === "home") && <PaletteResults groups={groups} />}
+        {/* La section reste montée pendant une recherche, pour la retrouver telle quelle. */}
+        {section !== "home" && (
+          <div hidden={searching} className="flex min-h-0 flex-1 flex-col">
+            <SectionView id={section} />
+          </div>
+        )}
       </main>
     </div>
   );

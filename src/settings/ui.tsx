@@ -29,9 +29,9 @@ export function Row({ label, hint, children }: { label: string; hint?: string; c
   );
 }
 
-export function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col">
+    <section id={id ? `settings-${id}` : undefined} className="flex scroll-mt-6 flex-col">
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-q-text-2">{title}</h2>
       <div className="rounded-[10px] border border-q-border bg-q-surface-2/40 px-4">{children}</div>
     </section>

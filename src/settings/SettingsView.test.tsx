@@ -1,14 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { hideOverlay } from "../app/overlay";
 import { Shell } from "../app/Shell";
 import { useShell } from "../app/shell-store";
 import * as api from "./api";
+import { useMachineSettings } from "./machine-store";
 import { SettingsView } from "./SettingsView";
 
 vi.mock("../app/overlay", () => ({
   hideOverlay: vi.fn(() => Promise.resolve()),
+  quitApp: vi.fn(() => Promise.resolve()),
   onOverlayShown: vi.fn(() => Promise.resolve(() => {})),
   onOpenSection: vi.fn(() => Promise.resolve(() => {})),
 }));
@@ -32,6 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   useShell.setState({ section: "settings", query: "" });
+  useMachineSettings.setState({ settings: null });
   vi.mocked(api.getMachineSettings).mockResolvedValue(SETTINGS);
   vi.mocked(api.getSessionInfo).mockResolvedValue(X11);
 });
@@ -101,4 +104,36 @@ test("capture : annulée quand la fenêtre perd le focus", async () => {
   expect(await screen.findByRole("button", { name: "Modifier" })).toBeInTheDocument();
   await user.keyboard("{Control>}k{/Control}");
   expect(api.setShortcut).not.toHaveBeenCalled();
+});
+
+test("une cible fait défiler jusqu'au groupe puis s'efface", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  useShell.setState({ settingsTarget: "chemins" });
+  render(<SettingsView />);
+  await waitFor(() => expect(scroll).toHaveBeenCalled());
+  expect(scroll.mock.contexts[0]).toHaveAttribute("id", "settings-chemins");
+  expect(useShell.getState().settingsTarget).toBeNull();
+});
+
+test("les réglages chargés et modifiés sont partagés avec la palette", async () => {
+  vi.mocked(api.setHideOnBlur).mockResolvedValue({ ...SETTINGS, hideOnBlur: false });
+  const user = userEvent.setup();
+  render(<SettingsView />);
+  await user.click(await screen.findByRole("switch", { name: "Masquer quand Quartz perd le focus" }));
+  expect(useMachineSettings.getState().settings).toEqual({ ...SETTINGS, hideOnBlur: false });
+});
+
+test("pendant une recherche, le défilement attend que l'onglet soit de nouveau visible", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  useShell.setState({ query: "comptes" });
+  render(<SettingsView />);
+  await screen.findByRole("switch", { name: "Démarrer avec la session" });
+  act(() => useShell.setState({ settingsTarget: "comptes" }));
+  expect(scroll).not.toHaveBeenCalled();
+  expect(useShell.getState().settingsTarget).toBe("comptes");
+  act(() => useShell.setState({ query: "" }));
+  await waitFor(() => expect(scroll).toHaveBeenCalled());
+  expect(scroll.mock.contexts[0]).toHaveAttribute("id", "settings-comptes");
 });

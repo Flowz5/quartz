@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { AccountGroup } from "../account/AccountGroup";
 import { AppearanceGroup } from "../account/AppearanceGroup";
 import { getSection } from "../app/sections";
+import { useShell } from "../app/shell-store";
 import * as api from "./api";
+import { useMachineSettings } from "./machine-store";
 import { BUTTON, ShortcutField } from "./ShortcutField";
 import { Group, Row, Switch } from "./ui";
 import { waylandHelp } from "./wayland-help";
@@ -44,7 +46,9 @@ function WaylandHelpBlock({ compositor }: { compositor: api.SessionInfo["composi
 }
 
 export function SettingsView() {
-  const [settings, setSettings] = useState<api.MachineSettings | null>(null);
+  // Partagés avec la palette (« Choisir la vault » les modifie aussi).
+  const settings = useMachineSettings((s) => s.settings);
+  const setSettings = useMachineSettings((s) => s.set);
   const [session, setSession] = useState<api.SessionInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,16 +57,27 @@ export function SettingsView() {
       setSettings(s);
       setSession(i);
     }, (e: unknown) => setError(String(e)));
-  }, []);
+  }, [setSettings]);
 
   // Applique une modification ; l'affichage suit la valeur renvoyée par Rust.
-  const apply = useCallback((p: Promise<api.MachineSettings>) => p.then(setSettings), []);
+  const apply = useCallback((p: Promise<api.MachineSettings>) => p.then(setSettings), [setSettings]);
   const run = useCallback(
     (p: Promise<api.MachineSettings>) => apply(p).then(() => setError(null), (e: unknown) => setError(String(e))),
     [apply],
   );
   const onShortcut = useCallback((acc: string) => apply(api.setShortcut(acc)), [apply]);
   const onReset = useCallback(() => apply(api.setShortcut(null)), [apply]);
+
+  // Défilement jusqu'au groupe demandé par la palette, une fois les réglages affichés.
+  // Pendant une recherche, l'onglet est caché : on attend qu'il réapparaisse.
+  const target = useShell((s) => s.settingsTarget);
+  const searching = useShell((s) => s.query.trim() !== "");
+  const ready = settings !== null && session !== null && !searching;
+  useEffect(() => {
+    if (!target || !ready) return;
+    document.getElementById(`settings-${target}`)?.scrollIntoView({ block: "start" });
+    useShell.getState().clearSettingsTarget();
+  }, [target, ready]);
 
   const color = getSection("settings").color;
   if (!settings || !session) {
@@ -85,7 +100,7 @@ export function SettingsView() {
       <h1 className="text-lg font-semibold" style={{ color }}>Paramètres</h1>
       {error && <p role="alert" className="text-sm text-[#E8A3B8]">{error}</p>}
 
-      <Group title="Général">
+      <Group id="general" title="Général">
         {session.wayland ? (
           <WaylandHelpBlock compositor={session.compositor} />
         ) : (
@@ -105,7 +120,7 @@ export function SettingsView() {
         </Row>
       </Group>
 
-      <Group title="Chemins">
+      <Group id="chemins" title="Chemins">
         {(
           [
             ["vaultPath", "Vault Obsidian"],

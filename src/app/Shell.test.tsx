@@ -1,6 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
+import { useAuth } from "../account/auth-store";
+import { usePaletteHistory } from "../palette/history";
+import { usePalette } from "../palette/palette-store";
 import { hideOverlay } from "./overlay";
 import { Shell } from "./Shell";
 import { useShell } from "./shell-store";
@@ -12,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("./overlay", () => ({
   hideOverlay: vi.fn(() => Promise.resolve()),
+  quitApp: vi.fn(() => Promise.resolve()),
   onOverlayShown: vi.fn((cb: () => void) => {
     mocks.shownCallback = cb;
     return Promise.resolve(() => {});
@@ -29,7 +33,10 @@ vi.mock("../settings/api", () => ({
 
 beforeEach(() => {
   localStorage.clear();
-  useShell.setState({ section: "home", query: "" });
+  useShell.setState({ section: "home", query: "", settingsTarget: null });
+  useAuth.setState({ status: "ready", user: null, googleConnected: false });
+  usePaletteHistory.setState({ entries: {} });
+  usePalette.setState({ selectedId: null, secondary: null, flash: null });
   vi.clearAllMocks();
 });
 
@@ -77,4 +84,113 @@ test("open-section change de section", async () => {
   render(<Shell />);
   await act(async () => mocks.openSectionCallback("settings"));
   expect(screen.getByRole("heading", { name: "Paramètres" })).toBeInTheDocument();
+});
+
+test("taper affiche les résultats à la place de la section, vider la saisie la rend", async () => {
+  const user = userEvent.setup();
+  useShell.setState({ section: "notes" });
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "agen");
+  expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
+  expect(screen.getByRole("option", { name: /Agenda/ })).toHaveAttribute("aria-selected", "true");
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("heading", { name: "Notes" })).toBeVisible();
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+test("une saisie faite d'espaces garde la section", async () => {
+  const user = userEvent.setup();
+  useShell.setState({ section: "notes" });
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "   ");
+  expect(screen.getByRole("heading", { name: "Notes" })).toBeVisible();
+});
+
+test("Accueil, saisie vide : Récents puis Sections", () => {
+  usePaletteHistory.setState({ entries: { "section:agenda": { count: 1, last: Date.now() } } });
+  render(<Shell />);
+  const groups = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+  expect(groups).toEqual(["Récents", "Sections"]);
+});
+
+test("Accueil sans historique : seulement les sections, la première sélectionnée", () => {
+  render(<Shell />);
+  expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["Sections"]);
+  expect(screen.getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
+});
+
+test("Entrée ouvre la section, vide la saisie et enregistre l'usage", async () => {
+  const user = userEvent.setup();
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "agen{Enter}");
+  expect(useShell.getState()).toMatchObject({ section: "agenda", query: "" });
+  expect(usePaletteHistory.getState().entries["section:agenda"].count).toBe(1);
+});
+
+test("un clic lance l'action principale", async () => {
+  const user = userEvent.setup();
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "notes");
+  await user.click(screen.getByRole("option", { name: /Notes/ }));
+  expect(useShell.getState().section).toBe("notes");
+});
+
+test("↑ et ↓ bouclent", async () => {
+  const user = userEvent.setup();
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "a");
+  const options = () => screen.getAllByRole("option");
+  expect(options().length).toBeGreaterThan(1);
+  await user.keyboard("{ArrowUp}");
+  expect(options()[options().length - 1]).toHaveAttribute("aria-selected", "true");
+  await user.keyboard("{ArrowDown}");
+  expect(options()[0]).toHaveAttribute("aria-selected", "true");
+  await user.keyboard("{ArrowDown}");
+  expect(options()[1]).toHaveAttribute("aria-selected", "true");
+});
+
+test("Échap en trois temps : actions secondaires, saisie, masquage", async () => {
+  const user = userEvent.setup();
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "=12*3");
+  await screen.findByRole("option", { name: /= 36/ });
+  await user.keyboard("{Tab}");
+  expect(screen.getByText("Copier avec un point")).toBeVisible();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByText("Copier avec un point")).toBeNull();
+  expect(screen.getByRole("searchbox")).toHaveValue("=12*3");
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("searchbox")).toHaveValue("");
+  await user.keyboard("{Escape}");
+  expect(hideOverlay).toHaveBeenCalledOnce();
+});
+
+test("Entrée sur un calcul copie, garde la saisie et affiche Copié", async () => {
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "12*4,5+3");
+  await screen.findByRole("option", { name: /= 57/ });
+  await user.keyboard("{Enter}");
+  expect(writeText).toHaveBeenCalledWith("57");
+  expect(await screen.findByRole("status")).toHaveTextContent("Copié");
+  expect(screen.getByRole("searchbox")).toHaveValue("12*4,5+3");
+});
+
+test("Tab puis Entrée lance l'action secondaire", async () => {
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "1000/3");
+  await screen.findByRole("option", { name: /= 333/ });
+  await user.keyboard("{Tab}{Enter}");
+  expect(writeText).toHaveBeenCalledWith("333.333333333");
+});
+
+test("Entrée sans résultat ne fait rien", async () => {
+  const user = userEvent.setup();
+  render(<Shell />);
+  await user.type(screen.getByRole("searchbox"), "zzzzqq{Enter}");
+  expect(screen.getByText("Aucun résultat")).toBeVisible();
+  expect(useShell.getState().section).toBe("home");
 });
