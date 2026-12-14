@@ -30,8 +30,8 @@ export function fuzzyMatch(query: string, text: string): { score: number; positi
   const best: number[][] = [];
   const prev: number[][] = [];
   for (let i = 0; i < n; i++) {
-    best.push(new Array<number>(m).fill(-Infinity));
-    prev.push(new Array<number>(m).fill(-1));
+    best.push(Array.from({ length: m }, () => -Infinity));
+    prev.push(Array.from({ length: m }, () => -1));
     for (let j = i; j < m; j++) {
       if (t[j] !== q[i]) continue;
       const boundary = j === 0 ? START_BONUS : SEPARATORS.has(t[j - 1]) ? WORD_BONUS : 0;
