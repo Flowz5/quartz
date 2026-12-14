@@ -57,17 +57,39 @@ pub struct GoogleCredential {
     pub access_token: String,
 }
 
-fn client() -> Result<(&'static str, &'static str), GoogleError> {
-    match (
-        option_env!("QUARTZ_GOOGLE_CLIENT_ID"),
-        option_env!("QUARTZ_GOOGLE_CLIENT_SECRET"),
-    ) {
-        (Some(id), Some(secret)) if !id.is_empty() && !secret.is_empty() => Ok((id, secret)),
+/// Identifiants du client OAuth « Application de bureau ». Le code secret est facultatif :
+/// la console Google ne l'affiche plus toujours, et le PKCE protège l'échange.
+fn client_config<'a>(
+    id: Option<&'a str>,
+    secret: Option<&'a str>,
+) -> Result<(&'a str, Option<&'a str>), GoogleError> {
+    match id {
+        Some(id) if !id.is_empty() => Ok((id, secret.filter(|s| !s.is_empty()))),
         _ => Err(GoogleError::new(
             GoogleErrorCode::NotConfigured,
             "Connexion Google non configurée (voir docs/comptes.md)",
         )),
     }
+}
+
+fn client() -> Result<(&'static str, Option<&'static str>), GoogleError> {
+    client_config(
+        option_env!("QUARTZ_GOOGLE_CLIENT_ID"),
+        option_env!("QUARTZ_GOOGLE_CLIENT_SECRET"),
+    )
+}
+
+/// Formulaire envoyé au point de terminaison de jetons, avec le secret s'il est configuré.
+fn with_client<'a>(
+    mut form: Vec<(&'a str, &'a str)>,
+    client_id: &'a str,
+    client_secret: Option<&'a str>,
+) -> Vec<(&'a str, &'a str)> {
+    form.push(("client_id", client_id));
+    if let Some(secret) = client_secret {
+        form.push(("client_secret", secret));
+    }
+    form
 }
 
 fn other(e: impl std::fmt::Display) -> GoogleError {
@@ -119,14 +141,16 @@ fn sign_in_blocking(app: &AppHandle, cancel: &AtomicBool) -> Result<TokenRespons
     }
     let code = waited?;
 
-    let token = post_token(&[
-        ("code", code.as_str()),
-        ("client_id", client_id),
-        ("client_secret", client_secret),
-        ("redirect_uri", redirect.as_str()),
-        ("grant_type", "authorization_code"),
-        ("code_verifier", verifier.as_str()),
-    ])?;
+    let token = post_token(&with_client(
+        vec![
+            ("code", code.as_str()),
+            ("redirect_uri", redirect.as_str()),
+            ("grant_type", "authorization_code"),
+            ("code_verifier", verifier.as_str()),
+        ],
+        client_id,
+        client_secret,
+    ))?;
     let refresh = token
         .refresh_token
         .as_deref()
@@ -190,12 +214,14 @@ pub async fn google_access_token(state: State<'_, GoogleState>) -> Result<String
                 "Google n'est pas connecté sur cette machine",
             )
         })?;
-        let result = post_token(&[
-            ("client_id", client_id),
-            ("client_secret", client_secret),
-            ("refresh_token", refresh.as_str()),
-            ("grant_type", "refresh_token"),
-        ]);
+        let result = post_token(&with_client(
+            vec![
+                ("refresh_token", refresh.as_str()),
+                ("grant_type", "refresh_token"),
+            ],
+            client_id,
+            client_secret,
+        ));
         if matches!(&result, Err(e) if e.code == GoogleErrorCode::Reconnect) {
             secrets::delete_refresh_token()?;
         }
@@ -235,4 +261,27 @@ pub async fn google_sign_out(state: State<'_, GoogleState>) -> Result<(), Google
     })
     .await
     .map_err(other)?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sans_id_non_configure() {
+        assert_eq!(
+            client_config(None, Some("s")).unwrap_err().code,
+            GoogleErrorCode::NotConfigured
+        );
+        assert_eq!(
+            client_config(Some(""), None).unwrap_err().code,
+            GoogleErrorCode::NotConfigured
+        );
+    }
+    #[test]
+    fn secret_facultatif() {
+        assert_eq!(client_config(Some("id"), None), Ok(("id", None)));
+        assert_eq!(client_config(Some("id"), Some("")), Ok(("id", None)));
+        assert_eq!(client_config(Some("id"), Some("s")), Ok(("id", Some("s"))));
+    }
 }

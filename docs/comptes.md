@@ -15,7 +15,7 @@ Dans la [console Google Cloud](https://console.cloud.google.com/auth/overview?pr
    - `https://www.googleapis.com/auth/calendar.readonly`
    - `https://www.googleapis.com/auth/tasks`
 3. **Audience** : type **Externe**, puis **Publier l'application**. Le statut doit être **« En production »**. L'application reste non vérifiée : c'est voulu (usage personnel). En mode « Test », les refresh tokens expireraient au bout de 7 jours.
-4. **Clients** : créer un client de type **Application de bureau** (`Quartz desktop`). Garder son ID et son code secret pour `.env.local`.
+4. **Clients** : créer un client de type **Application de bureau** (`Quartz desktop`). Garder son ID pour `.env.local`, ainsi que son code secret si la console en affiche un (facultatif : le PKCE protège l'échange).
 
 ## 2. Firebase
 
