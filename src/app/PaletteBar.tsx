@@ -1,13 +1,14 @@
 import { Search } from "lucide-react";
-import type { Ref } from "react";
+import type { KeyboardEvent, Ref } from "react";
 
 interface PaletteBarProps {
   value: string;
   onChange(value: string): void;
+  onKeyDown?(e: KeyboardEvent<HTMLInputElement>): void;
   ref?: Ref<HTMLInputElement>;
 }
 
-export function PaletteBar({ value, onChange, ref }: PaletteBarProps) {
+export function PaletteBar({ value, onChange, onKeyDown, ref }: PaletteBarProps) {
   return (
     <div className="flex items-center gap-3 border-b border-q-border px-4 py-3">
       <Search size={18} strokeWidth={1.75} className="shrink-0 text-q-text-2" />
@@ -17,6 +18,7 @@ export function PaletteBar({ value, onChange, ref }: PaletteBarProps) {
         aria-label="Palette"
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
+        onKeyDown={onKeyDown}
         placeholder="Rechercher ou taper une commande…"
         spellCheck={false}
         autoComplete="off"
