@@ -306,3 +306,30 @@ test("aucun agenda modifiable mais une liste : formulaire de tâche", async () =
   await user.click(screen.getByRole("gridcell", { name: "lundi 7 décembre 2026" }));
   expect(useAgenda.getState().card).toMatchObject({ kind: "task-form", draft: { due: "2026-12-07", listId: "l" } });
 });
+
+test("clic sur le titre d'une tâche : sa fiche ; clic sur le rond : cochée", async () => {
+  const user = userEvent.setup();
+  const t = task("Rendu", null);
+  agenda({ tasks: [t] });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("checkbox", { name: "Rendu" }));
+  expect(actions.toggleTask).toHaveBeenCalledWith(t);
+  expect(useAgenda.getState().card).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Rendu" }));
+  expect(useAgenda.getState().card).toEqual({ kind: "task", task: t });
+  expect(screen.getByRole("dialog", { name: "Rendu" })).toBeInTheDocument();
+});
+
+test("Nouvelle tâche : formulaire sans date", async () => {
+  const user = userEvent.setup();
+  render(<AgendaView />);
+  await user.click(screen.getByRole("button", { name: "Nouvelle tâche" }));
+  expect(useAgenda.getState().card).toEqual({ kind: "task-form", draft: { title: "", due: null, listId: "l", notes: "" } });
+  expect(screen.getByRole("textbox", { name: "Titre" })).toBeInTheDocument();
+});
+
+test("pas de liste : pas de Nouvelle tâche", () => {
+  agenda({ taskLists: [] });
+  render(<AgendaView />);
+  expect(screen.queryByRole("button", { name: "Nouvelle tâche" })).toBeNull();
+});

@@ -12,7 +12,9 @@ import type { AgendaEvent } from "./google";
 import { EventCard } from "./EventCard";
 import { EventForm } from "./EventForm";
 import { MonthView } from "./MonthView";
+import { TaskCard } from "./TaskCard";
 import { TaskColumn } from "./TaskColumn";
+import { TaskForm } from "./TaskForm";
 import { WeekView } from "./WeekView";
 
 const MESSAGE_MS = 4000;
@@ -171,6 +173,8 @@ export function AgendaView() {
         <EventCard event={card.event} calendar={calendars.find((c) => c.id === card.event.calendarId)} onClose={closeCard} />
       )}
       {card?.kind === "event-form" && <EventForm key={card.existing?.id ?? "new"} draft={card.draft} existing={card.existing} />}
+      {card?.kind === "task" && <TaskCard task={card.task} />}
+      {card?.kind === "task-form" && <TaskForm key={card.existing?.id ?? "new"} draft={card.draft} existing={card.existing} />}
     </section>
   );
 }
