@@ -7,7 +7,11 @@ import { PROVIDERS } from ".";
 import { sectionsProvider } from "./sections";
 import { settingsProvider } from "./settings";
 
-const ctx: PaletteContext = { auth: { status: "ready", user: null, googleConnected: false }, machine: null };
+const ctx: PaletteContext = {
+  auth: { status: "ready", user: null, googleConnected: false },
+  machine: null,
+  notes: { status: "ready", paths: [] },
+};
 
 beforeEach(() => {
   localStorage.clear();
@@ -46,6 +50,6 @@ test("les mots-clés trouvent Paramètres et Chemins", () => {
   expect(ids("vault")).toContain("settings:chemins");
 });
 
-test("PROVIDERS : calcul, sections, paramètres, actions", () => {
-  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings", "actions"]);
+test("PROVIDERS : calcul, sections, paramètres, actions, note rapide, notes", () => {
+  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings", "actions", "inbox", "notes"]);
 });

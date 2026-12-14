@@ -194,3 +194,11 @@ test("Entrée sans résultat ne fait rien", async () => {
   expect(screen.getByText("Aucun résultat")).toBeVisible();
   expect(useShell.getState().section).toBe("home");
 });
+
+test("la confirmation reste visible après avoir vidé la saisie", async () => {
+  const { usePalette } = await import("../palette/palette-store");
+  useShell.setState({ section: "agenda" });
+  render(<Shell />);
+  act(() => usePalette.getState().showFlash("Ajouté à Inbox"));
+  expect(screen.getByRole("status")).toHaveTextContent("Ajouté à Inbox");
+});

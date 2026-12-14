@@ -1,10 +1,11 @@
-import { Copy, EyeOff, FolderOpen, Link, LogIn, LogOut, Power } from "lucide-react";
+import { Copy, EyeOff, FilePlus, FolderOpen, Link, LogIn, LogOut, Power } from "lucide-react";
 import * as authApi from "../../account/auth-api";
 import { useAuth } from "../../account/auth-store";
 import { hideOverlay, quitApp } from "../../app/overlay";
 import { getSection } from "../../app/sections";
 import { useShell } from "../../app/shell-store";
 import * as api from "../../settings/api";
+import { useNotes } from "../../notes/notes-store";
 import { useMachineSettings } from "../../settings/machine-store";
 import type { PaletteItem, Provider } from "../types";
 
@@ -15,6 +16,12 @@ function account(kind: "email" | "google", action: () => Promise<void>, openComp
     if (openComptes) useShell.getState().openSettings("comptes");
     void useAuth.getState().run(kind, action);
   };
+}
+
+/** Enregistre la note ouverte avant de quitter. */
+async function quit(): Promise<void> {
+  await useNotes.getState().flush();
+  await quitApp();
 }
 
 async function pickVault(): Promise<void> {
@@ -74,6 +81,22 @@ export const actionsProvider: Provider = {
         primary: { label: "Copier", keepQuery: true, feedback: "Copié", run: () => navigator.clipboard.writeText(vault) },
       });
     }
+    if (ctx.notes.status === "ready") {
+      items.push({
+        id: "action:new-note",
+        title: "Nouvelle note",
+        keywords: ["créer", "note"],
+        icon: FilePlus,
+        color: "#E8B75A",
+        primary: {
+          label: "Créer",
+          run: () => {
+            useShell.getState().setSection("notes");
+            useNotes.getState().startCreate("", "note");
+          },
+        },
+      });
+    }
     items.push(
       {
         id: "action:pick-vault",
@@ -84,7 +107,7 @@ export const actionsProvider: Provider = {
         primary: { label: "Choisir", run: pickVault },
       },
       { id: "action:hide", title: "Masquer Quartz", keywords: ["fermer"], icon: EyeOff, color, primary: { label: "Lancer", run: hideOverlay } },
-      { id: "action:quit", title: "Quitter Quartz", keywords: ["fermer", "arrêter"], icon: Power, color, primary: { label: "Lancer", run: quitApp } },
+      { id: "action:quit", title: "Quitter Quartz", keywords: ["fermer", "arrêter"], icon: Power, color, primary: { label: "Lancer", run: quit } },
     );
     return items;
   },

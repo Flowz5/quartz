@@ -5,6 +5,7 @@ import { hideOverlay, quitApp } from "../../app/overlay";
 import { useShell } from "../../app/shell-store";
 import * as api from "../../settings/api";
 import { useMachineSettings } from "../../settings/machine-store";
+import { useNotes } from "../../notes/notes-store";
 import type { PaletteContext } from "../types";
 import { PROVIDERS } from ".";
 import { actionsProvider } from "./actions";
@@ -20,10 +21,18 @@ const SETTINGS: api.MachineSettings = {
   shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: "/home/moi/dev",
 };
 
-function ctx(o: { status?: PaletteContext["auth"]["status"]; user?: PaletteContext["auth"]["user"]; vaultPath?: string | null } = {}): PaletteContext {
+function ctx(
+  o: {
+    status?: PaletteContext["auth"]["status"];
+    user?: PaletteContext["auth"]["user"];
+    vaultPath?: string | null;
+    notes?: PaletteContext["notes"]["status"];
+  } = {},
+): PaletteContext {
   return {
     auth: { status: o.status ?? "ready", user: o.user ?? null, googleConnected: false },
     machine: { ...SETTINGS, vaultPath: o.vaultPath === undefined ? SETTINGS.vaultPath : o.vaultPath },
+    notes: { status: o.notes ?? "ready", paths: [] },
   };
 }
 const ids = (c: PaletteContext) => actionsProvider.items!(c).map((i) => i.id);
@@ -123,4 +132,22 @@ test("masquer et quitter", async () => {
 
 test("les actions sont dans le registre", () => {
   expect(PROVIDERS.map((p) => p.id)).toContain("actions");
+});
+
+test("Nouvelle note seulement si la vault est prête", () => {
+  expect(ids(ctx({ notes: "missing" }))).not.toContain("action:new-note");
+  expect(ids(ctx())).toContain("action:new-note");
+});
+
+test("Nouvelle note ouvre Notes et lance la création à la racine", async () => {
+  await item("action:new-note").primary.run();
+  expect(useShell.getState().section).toBe("notes");
+  expect(useNotes.getState().creating).toEqual({ parent: "", kind: "note" });
+});
+
+test("Quitter enregistre la note avant de quitter", async () => {
+  const flush = vi.fn(() => Promise.resolve());
+  useNotes.setState({ flush });
+  await item("action:quit").primary.run();
+  expect(flush.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(quitApp).mock.invocationCallOrder[0]);
 });

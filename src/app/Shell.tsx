@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { usePalette } from "../palette/palette-store";
 import { PaletteResults } from "../palette/PaletteResults";
 import { useMachineSettings } from "../settings/machine-store";
 import { usePaletteKeys, usePaletteResults, usePaletteSelection } from "../palette/use-palette";
@@ -18,6 +19,7 @@ export function Shell() {
   usePaletteSelection(groups, query);
   const onPaletteKey = usePaletteKeys(groups);
   const searching = query.trim() !== "";
+  const flash = usePalette((s) => s.flash);
 
   // Réglages machine utiles à la palette (chemin de la vault…).
   useEffect(() => {
@@ -76,13 +78,19 @@ export function Shell() {
   return (
     <div className="flex h-full overflow-hidden rounded-[14px] border border-q-border bg-q-surface/97 text-q-text">
       <Rail active={section} onSelect={setSection} />
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="relative flex min-w-0 flex-1 flex-col">
         <PaletteBar ref={paletteRef} value={query} onChange={setQuery} onKeyDown={onPaletteKey} />
         {(searching || section === "home") && <PaletteResults groups={groups} />}
         {/* La section reste montée pendant une recherche, pour la retrouver telle quelle. */}
         {section !== "home" && (
           <div hidden={searching} className="flex min-h-0 flex-1 flex-col">
             <SectionView id={section} />
+          </div>
+        )}
+        {/* Indication brève (« Copié », « Ajouté à Inbox »), visible quelle que soit la vue. */}
+        {flash && (
+          <div role="status" className="absolute right-4 bottom-4 rounded-md border border-q-border bg-q-surface-2 px-2.5 py-1 text-xs text-q-text-2">
+            {flash}
           </div>
         )}
       </main>
