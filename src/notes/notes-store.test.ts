@@ -254,3 +254,17 @@ test("fichier non UTF-8 : lecture seule", async () => {
   state().edit("x");
   expect(state().note?.text).toBe("");
 });
+
+test("un changement signalé pendant notre propre enregistrement n'est pas un conflit", async () => {
+  await openN();
+  const pending = deferred<string>();
+  vi.mocked(api.writeNote).mockReturnValueOnce(pending.promise);
+  state().edit("ab");
+  await advance(500);
+  vi.mocked(api.listVault).mockResolvedValue([]);
+  vi.mocked(api.readNote).mockResolvedValueOnce(note("ab", "h2"));
+  await state().diskChanged(["n.md"]);
+  pending.resolve("h2");
+  await advance(0);
+  expect(state().note).toMatchObject({ conflict: false, savedText: "ab", hash: "h2" });
+});

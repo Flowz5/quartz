@@ -222,3 +222,12 @@ test("pas de note ouverte : invitation", () => {
   render(<NotesView />);
   expect(screen.getByText("Choisissez une note ou créez-en une.")).toBeVisible();
 });
+
+test("on peut replier le dossier de la note ouverte", async () => {
+  const user = userEvent.setup();
+  useNotes.setState({ note: open() });
+  render(<NotesView />);
+  expect(screen.getByRole("treeitem", { name: "Intégrales" })).toBeVisible();
+  await user.click(screen.getByRole("treeitem", { name: "Maths" }));
+  expect(screen.queryByRole("treeitem", { name: "Intégrales" })).toBeNull();
+});

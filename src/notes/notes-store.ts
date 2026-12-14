@@ -176,7 +176,9 @@ export const useNotes = create<NotesState>()(
             return;
           }
           const current = get().note;
-          if (!current || current.path !== note.path || current.readOnly) return;
+          // Pendant notre propre enregistrement, c'est sa réponse qui fait foi ; un vrai
+          // changement extérieur ressortira en conflit au prochain enregistrement.
+          if (!current || current.path !== note.path || current.readOnly || current.saving) return;
           if (content.hash === current.hash) {
             if (current.deleted) patch(current.path, { deleted: false });
             return;

@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, FilePlus, FileText, Folder, FolderPlus, Trash2 } from "lucide-react";
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { BUTTON } from "../settings/ShortcutField";
 import { noteFileName, validateName } from "./names";
 import { useNotes } from "./notes-store";
@@ -165,28 +165,26 @@ export function NoteTree({ vaultName }: { vaultName: string }) {
   const entries = useNotes((s) => s.entries);
   const openPath = useNotes((s) => s.note?.path);
   const tree = useMemo(() => buildTree(entries), [entries]);
-  const [manual, setManual] = useState<Set<string>>(new Set());
   const [selectedDir, setSelectedDir] = useState("");
   const [confirming, setConfirming] = useState<string | null>(null);
 
-  // Dossiers ouverts : ceux ouverts à la main, plus les ancêtres de la note ouverte.
-  const expanded = useMemo(() => {
-    const s = new Set(manual);
-    if (openPath) for (const a of ancestors(openPath)) s.add(a);
-    return s;
-  }, [manual, openPath]);
+  // Dossiers ouverts ; ceux de la note ouverte s'ouvrent quand elle change, puis se replient à la main.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (openPath) setExpanded((prev) => new Set([...prev, ...ancestors(openPath)]));
+  }, [openPath]);
 
   const toggle = (path: string) =>
-    setManual((prev) => {
+    setExpanded((prev) => {
       const next = new Set(prev);
-      if (expanded.has(path)) next.delete(path);
+      if (next.has(path)) next.delete(path);
       else next.add(path);
       return next;
     });
 
   const noteCount = (path: string) => entries.filter((e) => !e.dir && e.path.startsWith(`${path}/`)).length;
   const startCreate = (kind: "note" | "dir") => {
-    if (selectedDir) setManual((prev) => new Set(prev).add(selectedDir));
+    if (selectedDir) setExpanded((prev) => new Set(prev).add(selectedDir));
     useNotes.getState().startCreate(selectedDir, kind);
   };
 
