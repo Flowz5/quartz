@@ -228,7 +228,7 @@ Interface **en français**. Thème clair : plus tard.
 
 ## 8. Découpage proposé
 
-Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. Étape 1 : [`etape-1-socle.md`](etape-1-socle.md). Étape 2a : [`etape-2a-parametres.md`](etape-2a-parametres.md). Étape 2b : [`etape-2b-comptes.md`](etape-2b-comptes.md). Étape 3 : [`etape-3-palette.md`](etape-3-palette.md) (design : [`palette.md`](palette.md)). Étape 4 : [`etape-4-notes.md`](etape-4-notes.md) (design : [`notes.md`](notes.md)). Étape 5a : design [`agenda.md`](agenda.md).
+Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. Étape 1 : [`etape-1-socle.md`](etape-1-socle.md). Étape 2a : [`etape-2a-parametres.md`](etape-2a-parametres.md). Étape 2b : [`etape-2b-comptes.md`](etape-2b-comptes.md). Étape 3 : [`etape-3-palette.md`](etape-3-palette.md) (design : [`palette.md`](palette.md)). Étape 4 : [`etape-4-notes.md`](etape-4-notes.md) (design : [`notes.md`](notes.md)). Étape 5a : [`etape-5a-agenda.md`](etape-5a-agenda.md) (design : [`agenda.md`](agenda.md)).
 
 1. **Socle** : projet Tauri, fenêtre overlay, raccourci et `--toggle`, single instance, barre système, disposition B, palette vide, design system.
 2. **Comptes et paramètres**, en deux temps :
