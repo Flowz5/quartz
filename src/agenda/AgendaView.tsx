@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useAuth } from "../account/auth-store";
 import { useShell } from "../app/shell-store";
 import { BUTTON } from "../settings/ShortcutField";
@@ -7,8 +7,10 @@ import { useAgenda, visibleEvents, visibleTasks } from "./agenda-store";
 import { calendarColors } from "./colors-of";
 import { fromYmd, periodTitle, relativeAgo, windowMonths } from "./dates";
 import type { AgendaEvent } from "./google";
+import { EventCard } from "./EventCard";
 import { MonthView } from "./MonthView";
 import { TaskColumn } from "./TaskColumn";
+import { WeekView } from "./WeekView";
 
 const MESSAGE_MS = 4000;
 const ICON_BUTTON = "flex size-7 items-center justify-center rounded-md text-q-text-2 hover:bg-q-surface-2 hover:text-q-text";
@@ -74,7 +76,8 @@ export function AgendaView() {
   const calendars = useAgenda((s) => s.calendars);
   const taskLists = useAgenda((s) => s.taskLists);
   const loading = useAgenda((s) => s.loading);
-  const [, setOpenEvent] = useState<AgendaEvent | null>(null);
+  const [openEvent, setOpenEvent] = useState<AgendaEvent | null>(null);
+  const closeEvent = useCallback(() => setOpenEvent(null), []);
 
   const anchor = useMemo(() => fromYmd(anchorKey), [anchorKey]);
   const shown = useMemo(() => visibleEvents({ view, anchor: anchorKey, events }, hiddenCalendars), [view, anchorKey, events, hiddenCalendars]);
@@ -130,6 +133,8 @@ export function AgendaView() {
         </header>
         {firstLoad ? (
           <p className="p-6 text-sm text-q-text-2">Chargement…</p>
+        ) : view === "week" ? (
+          <WeekView anchor={anchor} events={shown} tasks={tasks} colors={colors} onOpenEvent={setOpenEvent} />
         ) : (
           <MonthView
             anchor={anchor}
@@ -143,6 +148,9 @@ export function AgendaView() {
       </div>
       <TaskColumn tasks={tasks} lists={taskLists} />
       <Status />
+      {openEvent && (
+        <EventCard event={openEvent} calendar={calendars.find((c) => c.id === openEvent.calendarId)} onClose={closeEvent} />
+      )}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { useAgenda } from "./agenda-store";
 import { AgendaView } from "./AgendaView";
 import type { AgendaEvent, Task } from "./google";
 
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 vi.mock("../account/auth-store", async () => {
   const { create } = await import("zustand");
   return { useAuth: create(() => ({})), googleAccessToken: vi.fn() };
@@ -231,4 +232,21 @@ test("message de coche refusée affiché puis effacé", () => {
   expect(screen.getByRole("status")).toHaveTextContent("Tâche non enregistrée : hors ligne");
   act(() => vi.advanceTimersByTime(4000));
   expect(actions.clearMessage).toHaveBeenCalled();
+});
+
+test("vue semaine", () => {
+  agenda({ view: "week", anchor: "2026-12-09" });
+  render(<AgendaView />);
+  expect(screen.getByRole("grid", { name: "Semaine" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "7 – 13 déc. 2026" })).toBeInTheDocument();
+});
+
+test("clic sur un événement du mois : fiche, puis fermeture", async () => {
+  const user = userEvent.setup();
+  agenda({ events: { "2026-11": [], "2026-12": [ev("Ciné", 8, 20)], "2027-01": [] } });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("button", { name: /Ciné/ }));
+  expect(screen.getByRole("dialog", { name: "Ciné" })).toHaveTextContent("Perso");
+  await user.click(screen.getByRole("button", { name: "Fermer" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
