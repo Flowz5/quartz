@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { PaletteResults } from "../palette/PaletteResults";
+import { useMachineSettings } from "../settings/machine-store";
 import { usePaletteKeys, usePaletteResults, usePaletteSelection } from "../palette/use-palette";
 import { hideOverlay, onOpenSection, onOverlayShown } from "./overlay";
 import { PaletteBar } from "./PaletteBar";
@@ -17,6 +18,14 @@ export function Shell() {
   usePaletteSelection(groups, query);
   const onPaletteKey = usePaletteKeys(groups);
   const searching = query.trim() !== "";
+
+  // Réglages machine utiles à la palette (chemin de la vault…).
+  useEffect(() => {
+    useMachineSettings
+      .getState()
+      .load()
+      .catch((e: unknown) => console.error("Réglages machine illisibles :", e));
+  }, []);
 
   // Focus sur la palette au montage (le premier `overlay-shown` part avant le chargement de
   // la page et n'est jamais reçu), puis à chaque affichage de l'overlay.

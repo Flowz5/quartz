@@ -5,6 +5,7 @@ import { AppearanceGroup } from "../account/AppearanceGroup";
 import { getSection } from "../app/sections";
 import { useShell } from "../app/shell-store";
 import * as api from "./api";
+import { useMachineSettings } from "./machine-store";
 import { BUTTON, ShortcutField } from "./ShortcutField";
 import { Group, Row, Switch } from "./ui";
 import { waylandHelp } from "./wayland-help";
@@ -45,7 +46,9 @@ function WaylandHelpBlock({ compositor }: { compositor: api.SessionInfo["composi
 }
 
 export function SettingsView() {
-  const [settings, setSettings] = useState<api.MachineSettings | null>(null);
+  // Partagés avec la palette (« Choisir la vault » les modifie aussi).
+  const settings = useMachineSettings((s) => s.settings);
+  const setSettings = useMachineSettings((s) => s.set);
   const [session, setSession] = useState<api.SessionInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,10 +57,10 @@ export function SettingsView() {
       setSettings(s);
       setSession(i);
     }, (e: unknown) => setError(String(e)));
-  }, []);
+  }, [setSettings]);
 
   // Applique une modification ; l'affichage suit la valeur renvoyée par Rust.
-  const apply = useCallback((p: Promise<api.MachineSettings>) => p.then(setSettings), []);
+  const apply = useCallback((p: Promise<api.MachineSettings>) => p.then(setSettings), [setSettings]);
   const run = useCallback(
     (p: Promise<api.MachineSettings>) => apply(p).then(() => setError(null), (e: unknown) => setError(String(e))),
     [apply],

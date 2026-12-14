@@ -81,6 +81,7 @@ pub fn run() {
             google::commands::google_sign_out,
             google::commands::google_status,
             overlay::hide_overlay,
+            overlay::quit_app,
             settings::get_machine_settings,
             settings::set_hide_on_blur,
             settings::set_autostart,

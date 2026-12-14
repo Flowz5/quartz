@@ -7,6 +7,11 @@ export function hideOverlay(): Promise<void> {
   return invoke("hide_overlay");
 }
 
+/** Quitte Quartz (commande Rust `quit_app`). */
+export function quitApp(): Promise<void> {
+  return invoke("quit_app");
+}
+
 /** Appelle `cb` à chaque affichage de l'overlay ; renvoie la fonction de désabonnement. */
 export function onOverlayShown(cb: () => void): Promise<() => void> {
   return listen("overlay-shown", () => cb());

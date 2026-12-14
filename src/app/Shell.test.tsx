@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("./overlay", () => ({
   hideOverlay: vi.fn(() => Promise.resolve()),
+  quitApp: vi.fn(() => Promise.resolve()),
   onOverlayShown: vi.fn((cb: () => void) => {
     mocks.shownCallback = cb;
     return Promise.resolve(() => {});

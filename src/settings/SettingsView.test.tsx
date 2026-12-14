@@ -5,10 +5,12 @@ import { hideOverlay } from "../app/overlay";
 import { Shell } from "../app/Shell";
 import { useShell } from "../app/shell-store";
 import * as api from "./api";
+import { useMachineSettings } from "./machine-store";
 import { SettingsView } from "./SettingsView";
 
 vi.mock("../app/overlay", () => ({
   hideOverlay: vi.fn(() => Promise.resolve()),
+  quitApp: vi.fn(() => Promise.resolve()),
   onOverlayShown: vi.fn(() => Promise.resolve(() => {})),
   onOpenSection: vi.fn(() => Promise.resolve(() => {})),
 }));
@@ -32,6 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   useShell.setState({ section: "settings", query: "" });
+  useMachineSettings.setState({ settings: null });
   vi.mocked(api.getMachineSettings).mockResolvedValue(SETTINGS);
   vi.mocked(api.getSessionInfo).mockResolvedValue(X11);
 });
@@ -111,4 +114,12 @@ test("une cible fait défiler jusqu'au groupe puis s'efface", async () => {
   await waitFor(() => expect(scroll).toHaveBeenCalled());
   expect(scroll.mock.contexts[0]).toHaveAttribute("id", "settings-chemins");
   expect(useShell.getState().settingsTarget).toBeNull();
+});
+
+test("les réglages chargés et modifiés sont partagés avec la palette", async () => {
+  vi.mocked(api.setHideOnBlur).mockResolvedValue({ ...SETTINGS, hideOnBlur: false });
+  const user = userEvent.setup();
+  render(<SettingsView />);
+  await user.click(await screen.findByRole("switch", { name: "Masquer quand Quartz perd le focus" }));
+  expect(useMachineSettings.getState().settings).toEqual({ ...SETTINGS, hideOnBlur: false });
 });

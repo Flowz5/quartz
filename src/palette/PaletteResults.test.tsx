@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({ resolvers: new Map<string, (items: unknown[]) 
 
 vi.mock("../app/overlay", () => ({
   hideOverlay: vi.fn(() => Promise.resolve()),
+  quitApp: vi.fn(() => Promise.resolve()),
   onOverlayShown: vi.fn(() => Promise.resolve(() => {})),
   onOpenSection: vi.fn(() => Promise.resolve(() => {})),
 }));

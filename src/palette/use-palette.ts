@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { useAuth } from "../account/auth-store";
+import { useMachineSettings } from "../settings/machine-store";
 import type { SectionId } from "../app/sections";
 import { flatten, homeGroups, orderGroups, search } from "./engine";
 import { executeItem } from "./execute";
@@ -12,7 +13,11 @@ export function usePaletteContext(): PaletteContext {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
   const googleConnected = useAuth((s) => s.googleConnected);
-  return useMemo(() => ({ auth: { status, user, googleConnected }, machine: null }), [status, user, googleConnected]);
+  const machine = useMachineSettings((s) => s.settings);
+  return useMemo(
+    () => ({ auth: { status, user, googleConnected }, machine }),
+    [status, user, googleConnected, machine],
+  );
 }
 
 /** Groupes à afficher pour la saisie : Accueil quand elle est vide, sinon la recherche, complétée

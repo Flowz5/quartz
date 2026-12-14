@@ -46,6 +46,6 @@ test("les mots-clés trouvent Paramètres et Chemins", () => {
   expect(ids("vault")).toContain("settings:chemins");
 });
 
-test("PROVIDERS : calcul, sections, paramètres", () => {
-  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings"]);
+test("PROVIDERS : calcul, sections, paramètres, actions", () => {
+  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings", "actions"]);
 });

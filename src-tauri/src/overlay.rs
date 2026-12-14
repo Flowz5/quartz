@@ -158,6 +158,12 @@ pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
     }
 }
 
+/// Quitte Quartz (entrée « Quitter Quartz » de la palette).
+#[tauri::command]
+pub fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
 #[tauri::command]
 pub fn hide_overlay(app: AppHandle) -> Result<(), String> {
     hide(&app).map_err(|e| e.to_string())
