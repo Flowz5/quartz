@@ -4,7 +4,11 @@ import { flatten, homeGroups, orderGroups, parseQuery, search } from "./engine";
 import type { PaletteContext, PaletteItem, Provider, ResultGroup, ScoredItem } from "./types";
 
 const NOW = 1_800_000_000_000;
-const ctx: PaletteContext = { auth: { status: "ready", user: null, googleConnected: false }, machine: null };
+const ctx: PaletteContext = {
+  auth: { status: "ready", user: null, googleConnected: false },
+  machine: null,
+  notes: { status: "ready", paths: [] },
+};
 
 function item(id: string, title: string, extra: Partial<PaletteItem> = {}): PaletteItem {
   return { id, title, icon: Circle, color: "red", primary: { label: "Ouvrir", run: vi.fn() }, ...extra };

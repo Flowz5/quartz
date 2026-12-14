@@ -64,7 +64,6 @@ function Row({ item, selected }: { item: ScoredItem; selected: boolean }) {
 
 export function PaletteResults({ groups }: { groups: ResultGroup[] }) {
   const selectedId = usePalette((s) => s.selectedId);
-  const flash = usePalette((s) => s.flash);
   const selected = useMemo(() => currentItem(groups.flatMap((g) => g.items), selectedId), [groups, selectedId]);
 
   return (
@@ -80,11 +79,6 @@ export function PaletteResults({ groups }: { groups: ResultGroup[] }) {
           </div>
         ))}
       </div>
-      {flash && (
-        <div role="status" className="mt-auto self-end rounded-md bg-q-surface-2 px-2.5 py-1 text-xs text-q-text-2">
-          {flash}
-        </div>
-      )}
     </div>
   );
 }

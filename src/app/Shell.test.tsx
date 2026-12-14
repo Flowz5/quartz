@@ -88,22 +88,22 @@ test("open-section change de section", async () => {
 
 test("taper affiche les résultats à la place de la section, vider la saisie la rend", async () => {
   const user = userEvent.setup();
-  useShell.setState({ section: "notes" });
+  useShell.setState({ section: "agenda" });
   render(<Shell />);
   await user.type(screen.getByRole("searchbox"), "agen");
-  expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Agenda" })).toBeNull();
   expect(screen.getByRole("option", { name: /Agenda/ })).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Escape}");
-  expect(screen.getByRole("heading", { name: "Notes" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Agenda" })).toBeVisible();
   expect(screen.queryByRole("listbox")).toBeNull();
 });
 
 test("une saisie faite d'espaces garde la section", async () => {
   const user = userEvent.setup();
-  useShell.setState({ section: "notes" });
+  useShell.setState({ section: "agenda" });
   render(<Shell />);
   await user.type(screen.getByRole("searchbox"), "   ");
-  expect(screen.getByRole("heading", { name: "Notes" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Agenda" })).toBeVisible();
 });
 
 test("Accueil, saisie vide : Récents puis Sections", () => {
@@ -193,4 +193,12 @@ test("Entrée sans résultat ne fait rien", async () => {
   await user.type(screen.getByRole("searchbox"), "zzzzqq{Enter}");
   expect(screen.getByText("Aucun résultat")).toBeVisible();
   expect(useShell.getState().section).toBe("home");
+});
+
+test("la confirmation reste visible après avoir vidé la saisie", async () => {
+  const { usePalette } = await import("../palette/palette-store");
+  useShell.setState({ section: "agenda" });
+  render(<Shell />);
+  act(() => usePalette.getState().showFlash("Ajouté à Inbox"));
+  expect(screen.getByRole("status")).toHaveTextContent("Ajouté à Inbox");
 });

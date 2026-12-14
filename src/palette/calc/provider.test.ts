@@ -2,7 +2,11 @@ import { expect, test, vi } from "vitest";
 import type { PaletteContext, ScoredItem } from "../types";
 import { calcProvider } from "./provider";
 
-const ctx: PaletteContext = { auth: { status: "ready", user: null, googleConnected: false }, machine: null };
+const ctx: PaletteContext = {
+  auth: { status: "ready", user: null, googleConnected: false },
+  machine: null,
+  notes: { status: "ready", paths: [] },
+};
 
 test("sans chiffre : rien, de façon synchrone", () => {
   expect(calcProvider.search!("agenda", ctx, false)).toEqual([]);

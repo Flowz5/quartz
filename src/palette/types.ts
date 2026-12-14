@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { AccountUser } from "../account/auth-api";
+import type { VaultStatus } from "../notes/notes-store";
 import type { MachineSettings } from "../settings/api";
 
 export interface PaletteAction {
@@ -37,6 +38,8 @@ export interface ScoredItem extends PaletteItem {
 export interface PaletteContext {
   auth: { status: "unconfigured" | "loading" | "ready"; user: AccountUser | null; googleConnected: boolean };
   machine: MachineSettings | null;
+  /** État de la vault et chemins des notes (`.md`). */
+  notes: { status: VaultStatus; paths: string[] };
 }
 
 export interface Provider {
