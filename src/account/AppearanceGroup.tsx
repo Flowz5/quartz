@@ -8,7 +8,7 @@ export function AppearanceGroup() {
   const accent = useAuth((s) => s.settings.accent);
 
   return (
-    <Group title="Apparence">
+    <Group id="apparence" title="Apparence">
       {user ? (
         <Row label="Couleur d'accent" hint="Synchronisée avec votre compte">
           <div role="radiogroup" aria-label="Couleur d'accent" className="flex items-center gap-2">

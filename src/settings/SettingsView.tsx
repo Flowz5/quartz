@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AccountGroup } from "../account/AccountGroup";
 import { AppearanceGroup } from "../account/AppearanceGroup";
 import { getSection } from "../app/sections";
+import { useShell } from "../app/shell-store";
 import * as api from "./api";
 import { BUTTON, ShortcutField } from "./ShortcutField";
 import { Group, Row, Switch } from "./ui";
@@ -64,6 +65,15 @@ export function SettingsView() {
   const onShortcut = useCallback((acc: string) => apply(api.setShortcut(acc)), [apply]);
   const onReset = useCallback(() => apply(api.setShortcut(null)), [apply]);
 
+  // Défilement jusqu'au groupe demandé par la palette, une fois les réglages affichés.
+  const target = useShell((s) => s.settingsTarget);
+  const loaded = settings !== null && session !== null;
+  useEffect(() => {
+    if (!target || !loaded) return;
+    document.getElementById(`settings-${target}`)?.scrollIntoView({ block: "start" });
+    useShell.getState().clearSettingsTarget();
+  }, [target, loaded]);
+
   const color = getSection("settings").color;
   if (!settings || !session) {
     return (
@@ -85,7 +95,7 @@ export function SettingsView() {
       <h1 className="text-lg font-semibold" style={{ color }}>Paramètres</h1>
       {error && <p role="alert" className="text-sm text-[#E8A3B8]">{error}</p>}
 
-      <Group title="Général">
+      <Group id="general" title="Général">
         {session.wayland ? (
           <WaylandHelpBlock compositor={session.compositor} />
         ) : (
@@ -105,7 +115,7 @@ export function SettingsView() {
         </Row>
       </Group>
 
-      <Group title="Chemins">
+      <Group id="chemins" title="Chemins">
         {(
           [
             ["vaultPath", "Vault Obsidian"],

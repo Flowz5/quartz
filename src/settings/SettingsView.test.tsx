@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { hideOverlay } from "../app/overlay";
@@ -101,4 +101,14 @@ test("capture : annulée quand la fenêtre perd le focus", async () => {
   expect(await screen.findByRole("button", { name: "Modifier" })).toBeInTheDocument();
   await user.keyboard("{Control>}k{/Control}");
   expect(api.setShortcut).not.toHaveBeenCalled();
+});
+
+test("une cible fait défiler jusqu'au groupe puis s'efface", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  useShell.setState({ settingsTarget: "chemins" });
+  render(<SettingsView />);
+  await waitFor(() => expect(scroll).toHaveBeenCalled());
+  expect(scroll.mock.contexts[0]).toHaveAttribute("id", "settings-chemins");
+  expect(useShell.getState().settingsTarget).toBeNull();
 });

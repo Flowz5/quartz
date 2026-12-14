@@ -185,7 +185,7 @@ export function AccountGroup() {
 
   return (
     <div className="flex flex-col gap-2">
-      <Group title="Comptes">{body}</Group>
+      <Group id="comptes" title="Comptes">{body}</Group>
       {error && (
         <p role="alert" className="text-sm text-[#E8A3B8]">
           {error}
