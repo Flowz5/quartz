@@ -250,3 +250,16 @@ test("clic sur un événement du mois : fiche, puis fermeture", async () => {
   await user.click(screen.getByRole("button", { name: "Fermer" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+test("compte en cours de chargement : la copie locale s'affiche, pas l'écran de connexion", () => {
+  useAuth.setState({ status: "loading", user: null, googleConnected: false } as never);
+  agenda({ uid: "u1" });
+  const { unmount } = render(<AgendaView />);
+  expect(screen.queryByRole("heading", { name: "Agenda Google non connecté" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Décembre 2026" })).toBeInTheDocument();
+  unmount();
+  agenda({ uid: null });
+  render(<AgendaView />);
+  expect(screen.queryByRole("heading", { name: "Agenda Google non connecté" })).toBeNull();
+  expect(screen.getByText("Chargement…")).toBeInTheDocument();
+});

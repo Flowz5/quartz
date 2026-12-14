@@ -238,3 +238,13 @@ test("cache relu : dates restaurées", async () => {
   expect(state().events["2026-12"][0].start).toBeInstanceOf(Date);
   expect(state().events["2026-12"][0].start.getHours()).toBe(9);
 });
+
+test("changement de compte pendant un chargement : la réponse est ignorée", async () => {
+  const cals = deferred<typeof CALS>();
+  vi.mocked(google.fetchCalendars).mockReturnValueOnce(cals.promise);
+  const r = state().refresh();
+  state().resetFor("u2");
+  cals.resolve(CALS);
+  await r;
+  expect(state()).toMatchObject({ uid: "u2", calendars: [], events: {}, updatedAt: null });
+});

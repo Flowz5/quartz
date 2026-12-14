@@ -67,6 +67,8 @@ function Status() {
 
 export function AgendaView() {
   const connected = useAuth((s) => !!s.user && s.googleConnected);
+  const authLoading = useAuth((s) => s.status === "loading");
+  const cachedUid = useAgenda((s) => s.uid);
   const hiddenCalendars = useAuth((s) => s.settings.hiddenCalendars);
   const hiddenTaskLists = useAuth((s) => s.settings.hiddenTaskLists);
   const access = useAgenda((s) => s.access);
@@ -88,7 +90,9 @@ export function AgendaView() {
   const openComptes = () => useShell.getState().openSettings("comptes");
 
   if (access === "lost") return <Centered title="Accès Google perdu" action="Reconnecter Google" onAction={openComptes} />;
-  if (!connected) return <Centered title="Agenda Google non connecté" action="Connecter Google" onAction={openComptes} />;
+  // Au lancement, le compte se charge : la copie locale s'affiche si elle existe, sans écran de connexion fugace.
+  if (authLoading && !cachedUid) return <Centered title="Chargement…" />;
+  if (!authLoading && !connected) return <Centered title="Agenda Google non connecté" action="Connecter Google" onAction={openComptes} />;
 
   const firstLoad = loading && calendars.length === 0 && windowMonths(view, anchor).every((m) => !(m in events));
 

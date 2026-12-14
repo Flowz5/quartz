@@ -86,6 +86,9 @@ export const useAgenda = create<AgendaState>()(
         const months = windowMonths(view, fromYmd(anchor));
         const range = windowRange(months);
         const startedAt = clock;
+        const owner = get().uid;
+        // Compte changé pendant le chargement : la réponse appartient à l'ancien compte.
+        const stale = () => get().uid !== owner;
         set({ loading: true });
         try {
           const [calendars, taskLists] = await Promise.all([fetchCalendars(), fetchTaskLists()]);
@@ -96,6 +99,7 @@ export const useAgenda = create<AgendaState>()(
             Promise.all(shownLists.map((l) => fetchTasks(l.id, range.start))),
           ]);
 
+          if (stale()) return;
           const all = eventLists.flat();
           const local = new Map(get().tasks.map((t) => [taskKey(t), t]));
           const tasks = taskGroups.flat().map((t) => {
@@ -123,6 +127,7 @@ export const useAgenda = create<AgendaState>()(
             updatedAt: Date.now(),
           });
         } catch (e) {
+          if (stale()) return;
           if (e instanceof AgendaError && e.kind === "reconnect") set({ access: "lost" });
           else set({ offline: true });
         } finally {
@@ -159,7 +164,12 @@ export const useAgenda = create<AgendaState>()(
         },
 
         refresh() {
-          inflight ??= load().finally(() => (inflight = null));
+          if (!inflight) {
+            const mine: Promise<void> = load().finally(() => {
+              if (inflight === mine) inflight = null;
+            });
+            inflight = mine;
+          }
           return inflight;
         },
 
@@ -190,7 +200,8 @@ export const useAgenda = create<AgendaState>()(
 
         resetFor(uid) {
           if (uid === get().uid) return;
-          set({ uid, ...EMPTY_CACHE, access: "ok", offline: false });
+          inflight = null;
+          set({ uid, ...EMPTY_CACHE, access: "ok", offline: false, loading: false });
         },
 
         clearMessage() {

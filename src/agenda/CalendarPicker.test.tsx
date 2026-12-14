@@ -25,6 +25,7 @@ vi.mock("../settings/api", () => ({ getMachineSettings: vi.fn(() => new Promise(
 
 const settings = (o: Partial<typeof DEFAULT_ACCOUNT_SETTINGS> = {}) =>
   useAuth.setState({
+    status: "ready",
     user: { uid: "u1", email: null, displayName: null, providers: ["google.com"] },
     googleConnected: true,
     settings: { ...DEFAULT_ACCOUNT_SETTINGS, ...o },
