@@ -1,3 +1,4 @@
+mod google;
 mod hyprland;
 mod launch;
 mod overlay;

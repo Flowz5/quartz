@@ -26,6 +26,10 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-store = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-dialog = "2"
+sha2 = "0.11.3"
+base64 = "0.23.1"
+rand = "0.10.5"
+url = "2.5.9"
 
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.6"
