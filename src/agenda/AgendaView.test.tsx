@@ -24,8 +24,8 @@ const actions = {
   clearMessage: vi.fn(),
 };
 const CALS = [
-  { id: "a", name: "Perso", color: "#9a9cff", primary: true },
-  { id: "b", name: "Cours", color: "#16a765", primary: false },
+  { id: "a", name: "Perso", color: "#9a9cff", primary: true, writable: true },
+  { id: "b", name: "Cours", color: "#16a765", primary: false, writable: true },
 ];
 const ev = (id: string, day: number, hour: number, calendarId = "a"): AgendaEvent => ({
   id,
@@ -34,6 +34,7 @@ const ev = (id: string, day: number, hour: number, calendarId = "a"): AgendaEven
   allDay: false,
   start: new Date(2026, 11, day, hour),
   end: new Date(2026, 11, day, hour + 1),
+  recurring: false,
 });
 const task = (id: string, due: string | null, o: Partial<Task> = {}): Task => ({
   id,

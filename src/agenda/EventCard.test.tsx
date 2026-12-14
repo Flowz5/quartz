@@ -17,7 +17,7 @@ vi.mock("../app/overlay", () => ({
 }));
 vi.mock("../settings/api", () => ({ getMachineSettings: vi.fn(() => new Promise(() => {})) }));
 
-const CAL = { id: "a", name: "Fac", color: "#9a9cff", primary: false };
+const CAL = { id: "a", name: "Fac", color: "#9a9cff", primary: false, writable: true };
 const TP: AgendaEvent = {
   id: "e",
   calendarId: "a",
@@ -28,6 +28,7 @@ const TP: AgendaEvent = {
   location: "B12",
   description: "Sujet : <a href=\"https://moodle.fr/tp\">https://moodle.fr/tp</a><br>Apporter le câble &amp; la carte",
   link: "https://cal/x",
+  recurring: false,
 };
 
 beforeEach(() => vi.clearAllMocks());

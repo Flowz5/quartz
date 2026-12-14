@@ -19,8 +19,8 @@ vi.mock("./google", async (orig) => ({
 }));
 
 const CALS = [
-  { id: "a", name: "A", color: "#9a9cff", primary: true },
-  { id: "b", name: "B", color: "#16a765", primary: false },
+  { id: "a", name: "A", color: "#9a9cff", primary: true, writable: true },
+  { id: "b", name: "B", color: "#16a765", primary: false, writable: true },
 ];
 const ev = (id: string, start: Date, end: Date, calendarId = "a"): AgendaEvent => ({
   id,
@@ -29,6 +29,7 @@ const ev = (id: string, start: Date, end: Date, calendarId = "a"): AgendaEvent =
   allDay: false,
   start,
   end,
+  recurring: false,
 });
 const task = (id: string, done = false): Task => ({ id, listId: "l", title: id, due: "2026-12-07", done });
 const deferred = <T,>() => {

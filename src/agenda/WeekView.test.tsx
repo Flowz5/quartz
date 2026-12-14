@@ -16,6 +16,7 @@ const ev = (id: string, start: Date, end: Date, allDay = false): AgendaEvent => 
   allDay,
   start,
   end,
+  recurring: false,
 });
 const colors = new Map([["a", "#A98BE0"]]);
 const ANCHOR = new Date(2026, 11, 9);
