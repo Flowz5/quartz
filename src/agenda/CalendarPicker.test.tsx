@@ -36,8 +36,8 @@ beforeEach(() => {
   settings();
   useAgenda.setState({
     calendars: [
-      { id: "a", name: "Perso", color: "#9a9cff", primary: true },
-      { id: "b", name: "Cours", color: "#16a765", primary: false },
+      { id: "a", name: "Perso", color: "#9a9cff", primary: true, writable: true },
+      { id: "b", name: "Cours", color: "#16a765", primary: false, writable: true },
     ],
     taskLists: [{ id: "l", name: "Mes tâches" }],
     events: { "2026-11": [], "2026-12": [], "2027-01": [] },

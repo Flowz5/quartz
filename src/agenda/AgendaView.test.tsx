@@ -24,8 +24,8 @@ const actions = {
   clearMessage: vi.fn(),
 };
 const CALS = [
-  { id: "a", name: "Perso", color: "#9a9cff", primary: true },
-  { id: "b", name: "Cours", color: "#16a765", primary: false },
+  { id: "a", name: "Perso", color: "#9a9cff", primary: true, writable: true },
+  { id: "b", name: "Cours", color: "#16a765", primary: false, writable: true },
 ];
 const ev = (id: string, day: number, hour: number, calendarId = "a"): AgendaEvent => ({
   id,
@@ -34,6 +34,7 @@ const ev = (id: string, day: number, hour: number, calendarId = "a"): AgendaEven
   allDay: false,
   start: new Date(2026, 11, day, hour),
   end: new Date(2026, 11, day, hour + 1),
+  recurring: false,
 });
 const task = (id: string, due: string | null, o: Partial<Task> = {}): Task => ({
   id,
@@ -64,6 +65,9 @@ const agenda = (o: Partial<ReturnType<typeof useAgenda.getState>> = {}) =>
     events: { "2026-11": [], "2026-12": [], "2027-01": [] },
     pending: {},
     message: null,
+    card: null,
+    lastCalendarId: null,
+    lastListId: null,
     ...actions,
     ...o,
   });
@@ -269,4 +273,63 @@ test("erreur de Google : message affiché", () => {
   agenda({ error: "Google Tasks API has not been used in project 123 before or it is disabled." });
   render(<AgendaView />);
   expect(screen.getByRole("status")).toHaveTextContent("Google : Google Tasks API has not been used");
+});
+
+test("clic sur un jour du mois : formulaire en journée entière ce jour-là", async () => {
+  const user = userEvent.setup();
+  render(<AgendaView />);
+  await user.click(screen.getByRole("gridcell", { name: "lundi 7 décembre 2026" }));
+  expect(useAgenda.getState().card).toMatchObject({ kind: "event-form", draft: { allDay: true, startDate: "2026-12-07", calendarId: "a" } });
+  expect(screen.getByRole("textbox", { name: "Titre" })).toBeInTheDocument();
+});
+
+test("clic sur un événement : la fiche, pas un formulaire", async () => {
+  const user = userEvent.setup();
+  agenda({ events: { "2026-11": [], "2026-12": [ev("Ciné", 8, 20)], "2027-01": [] } });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("button", { name: /Ciné/ }));
+  expect(useAgenda.getState().card).toMatchObject({ kind: "event" });
+});
+
+test("aucun agenda modifiable ni liste : le clic ne fait rien", async () => {
+  const user = userEvent.setup();
+  agenda({ calendars: CALS.map((c) => ({ ...c, writable: false })), taskLists: [] });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("gridcell", { name: "lundi 7 décembre 2026" }));
+  expect(useAgenda.getState().card).toBeNull();
+});
+
+test("aucun agenda modifiable mais une liste : formulaire de tâche", async () => {
+  const user = userEvent.setup();
+  agenda({ calendars: CALS.map((c) => ({ ...c, writable: false })) });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("gridcell", { name: "lundi 7 décembre 2026" }));
+  expect(useAgenda.getState().card).toMatchObject({ kind: "task-form", draft: { due: "2026-12-07", listId: "l" } });
+});
+
+test("clic sur le titre d'une tâche : sa fiche ; clic sur le rond : cochée", async () => {
+  const user = userEvent.setup();
+  const t = task("Rendu", null);
+  agenda({ tasks: [t] });
+  render(<AgendaView />);
+  await user.click(screen.getByRole("checkbox", { name: "Rendu" }));
+  expect(actions.toggleTask).toHaveBeenCalledWith(t);
+  expect(useAgenda.getState().card).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Rendu" }));
+  expect(useAgenda.getState().card).toEqual({ kind: "task", task: t });
+  expect(screen.getByRole("dialog", { name: "Rendu" })).toBeInTheDocument();
+});
+
+test("Nouvelle tâche : formulaire sans date", async () => {
+  const user = userEvent.setup();
+  render(<AgendaView />);
+  await user.click(screen.getByRole("button", { name: "Nouvelle tâche" }));
+  expect(useAgenda.getState().card).toEqual({ kind: "task-form", draft: { title: "", due: null, listId: "l", notes: "" } });
+  expect(screen.getByRole("textbox", { name: "Titre" })).toBeInTheDocument();
+});
+
+test("pas de liste : pas de Nouvelle tâche", () => {
+  agenda({ taskLists: [] });
+  render(<AgendaView />);
+  expect(screen.queryByRole("button", { name: "Nouvelle tâche" })).toBeNull();
 });

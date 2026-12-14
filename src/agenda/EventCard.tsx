@@ -1,9 +1,13 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, MapPin, X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BUTTON } from "../settings/ShortcutField";
 import { addDays } from "./dates";
+import { useAgenda } from "./agenda-store";
 import { calendarColors, DEFAULT_COLOR } from "./colors-of";
+import { eventDraftFrom } from "./drafts";
+import { writeError } from "./form-ui";
+import { useCardKeys } from "./use-card-keys";
 import type { AgendaEvent, Calendar } from "./google";
 
 const DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -62,23 +66,29 @@ function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-/** Fiche d'un événement, en lecture seule. Échap la ferme sans masquer Quartz. */
+/** Fiche d'un événement. Modifier et Supprimer si l'agenda est modifiable. Échap la ferme sans masquer Quartz. */
 export function EventCard({ event, calendar, onClose }: { event: AgendaEvent; calendar?: Calendar; onClose(): void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const color = calendar ? (calendarColors([calendar]).get(calendar.id) ?? DEFAULT_COLOR) : DEFAULT_COLOR;
+  const writable = !!calendar?.writable;
 
-  useEffect(() => {
-    ref.current?.focus();
-    // En capture sur window : passe avant le shell, quel que soit l'élément qui a le focus.
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
+  useEffect(() => ref.current?.focus(), []);
+  useCardKeys(onClose);
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      await useAgenda.getState().deleteEvent(event);
       onClose();
+    } catch (e) {
+      setError(writeError(e, "suppression"));
+      setBusy(false);
     }
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  }
 
   const description = event.description ? plainText(event.description) : "";
 
@@ -101,6 +111,7 @@ export function EventCard({ event, calendar, onClose }: { event: AgendaEvent; ca
         </div>
         <p className="text-sm text-q-text-2">{whenText(event)}</p>
         {calendar && <p className="text-xs text-q-text-2">{calendar.name}</p>}
+        {event.recurring && <p className="text-xs text-q-text-2">Occurrence d'une série</p>}
         {event.location && <Line icon={<MapPin size={14} />}>{event.location}</Line>}
         {description && (
           <p className="whitespace-pre-wrap text-sm text-q-text">
@@ -110,9 +121,41 @@ export function EventCard({ event, calendar, onClose }: { event: AgendaEvent; ca
         {event.link && (
           <button type="button" className={`${BUTTON} flex items-center gap-1.5 self-start`} onClick={() => void openUrl(event.link!)}>
             <ExternalLink size={14} />
-            Ouvrir dans Google Agenda
+            {event.recurring ? "Modifier la série dans Google Agenda" : "Ouvrir dans Google Agenda"}
           </button>
         )}
+        {error && (
+          <p role="alert" className="text-sm text-[#E8A3B8]">
+            {error}
+          </p>
+        )}
+        {writable &&
+          (confirming ? (
+            <div className="flex items-center justify-end gap-2">
+              <span className="flex-1 text-sm text-q-text">
+                {event.recurring ? "Supprimer cette occurrence ?" : "Supprimer cet événement ?"}
+              </span>
+              <button type="button" className={BUTTON} disabled={busy} onClick={() => setConfirming(false)}>
+                Annuler
+              </button>
+              <button type="button" className={`${BUTTON} border-[#E8A3B8]`} disabled={busy} onClick={() => void remove()}>
+                Supprimer
+              </button>
+            </div>
+          ) : (
+            <div className="flex justify-end gap-2">
+              <button type="button" className={BUTTON} onClick={() => setConfirming(true)}>
+                Supprimer
+              </button>
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => useAgenda.getState().openCard({ kind: "event-form", draft: eventDraftFrom(event), existing: event })}
+              >
+                Modifier
+              </button>
+            </div>
+          ))}
       </div>
     </div>
   );

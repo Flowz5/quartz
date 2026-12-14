@@ -1,16 +1,20 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, type KeyboardEvent, type ReactNode } from "react";
 import { useAuth } from "../account/auth-store";
 import { useShell } from "../app/shell-store";
 import { BUTTON } from "../settings/ShortcutField";
 import { useAgenda, visibleEvents, visibleTasks } from "./agenda-store";
 import { CalendarMenu } from "./CalendarMenu";
 import { calendarColors } from "./colors-of";
-import { fromYmd, periodTitle, relativeAgo, windowMonths } from "./dates";
+import { fromYmd, periodTitle, relativeAgo, windowMonths, ymd } from "./dates";
+import { newEventDraft, newTaskDraft } from "./drafts";
 import type { AgendaEvent } from "./google";
 import { EventCard } from "./EventCard";
+import { EventForm } from "./EventForm";
 import { MonthView } from "./MonthView";
+import { TaskCard } from "./TaskCard";
 import { TaskColumn } from "./TaskColumn";
+import { TaskForm } from "./TaskForm";
 import { WeekView } from "./WeekView";
 
 const MESSAGE_MS = 4000;
@@ -80,14 +84,23 @@ export function AgendaView() {
   const calendars = useAgenda((s) => s.calendars);
   const taskLists = useAgenda((s) => s.taskLists);
   const loading = useAgenda((s) => s.loading);
-  const [openEvent, setOpenEvent] = useState<AgendaEvent | null>(null);
-  const closeEvent = useCallback(() => setOpenEvent(null), []);
+  const card = useAgenda((s) => s.card);
 
   const anchor = useMemo(() => fromYmd(anchorKey), [anchorKey]);
   const shown = useMemo(() => visibleEvents({ view, anchor: anchorKey, events }, hiddenCalendars), [view, anchorKey, events, hiddenCalendars]);
   const tasks = useMemo(() => visibleTasks({ tasks: allTasks }, hiddenTaskLists), [allTasks, hiddenTaskLists]);
   const colors = useMemo(() => calendarColors(calendars), [calendars]);
-  const { move, setView, goToday, goTo } = useAgenda.getState();
+  const { move, setView, goToday, goTo, openCard, closeCard } = useAgenda.getState();
+  const openEvent = (event: AgendaEvent) => openCard({ kind: "event", event });
+
+  /** Clic sur un jour (mois) ou un créneau (semaine) : événement si un agenda est modifiable, sinon tâche. */
+  function createAt(day: Date, minutes?: number) {
+    const { defaultCalendarId, defaultListId } = useAgenda.getState();
+    const calendarId = defaultCalendarId();
+    if (calendarId) return openCard({ kind: "event-form", draft: newEventDraft(day, calendarId, minutes) });
+    const listId = defaultListId();
+    if (listId) openCard({ kind: "task-form", draft: newTaskDraft(ymd(day), listId) });
+  }
   const openComptes = () => useShell.getState().openSettings("comptes");
 
   if (access === "lost") return <Centered title="Accès Google perdu" action="Reconnecter Google" onAction={openComptes} />;
@@ -141,23 +154,27 @@ export function AgendaView() {
         {firstLoad ? (
           <p className="p-6 text-sm text-q-text-2">Chargement…</p>
         ) : view === "week" ? (
-          <WeekView anchor={anchor} events={shown} tasks={tasks} colors={colors} onOpenEvent={setOpenEvent} />
+          <WeekView anchor={anchor} events={shown} tasks={tasks} colors={colors} onOpenEvent={openEvent} onCreateAt={createAt} />
         ) : (
           <MonthView
             anchor={anchor}
             events={shown}
             tasks={tasks}
             colors={colors}
-            onOpenEvent={setOpenEvent}
+            onOpenEvent={openEvent}
             onMore={(day) => goTo(day, "week")}
+            onCreateAt={createAt}
           />
         )}
       </div>
       <TaskColumn tasks={tasks} lists={taskLists} />
       <Status />
-      {openEvent && (
-        <EventCard event={openEvent} calendar={calendars.find((c) => c.id === openEvent.calendarId)} onClose={closeEvent} />
+      {card?.kind === "event" && (
+        <EventCard event={card.event} calendar={calendars.find((c) => c.id === card.event.calendarId)} onClose={closeCard} />
       )}
+      {card?.kind === "event-form" && <EventForm key={card.existing?.id ?? "new"} draft={card.draft} existing={card.existing} />}
+      {card?.kind === "task" && <TaskCard task={card.task} />}
+      {card?.kind === "task-form" && <TaskForm key={card.existing?.id ?? "new"} draft={card.draft} existing={card.existing} />}
     </section>
   );
 }

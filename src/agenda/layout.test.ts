@@ -11,6 +11,7 @@ const ev = (o: Partial<AgendaEvent>): AgendaEvent => ({
   allDay: false,
   start: h(9),
   end: h(10),
+  recurring: false,
   ...o,
 });
 const task = (id: string, due: string | null): Task => ({ id, listId: "l", title: id, due, done: false });

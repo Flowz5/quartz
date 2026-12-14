@@ -17,9 +17,10 @@ interface Props {
   colors: Map<string, string>;
   onOpenEvent(e: AgendaEvent): void;
   onMore(day: Date): void;
+  onCreateAt(day: Date): void;
 }
 
-export function MonthView({ anchor, events, tasks, colors, onOpenEvent, onMore }: Props) {
+export function MonthView({ anchor, events, tasks, colors, onOpenEvent, onMore, onCreateAt }: Props) {
   const days = monthGrid(anchor);
   const today = ymd(new Date());
   const weeks = Array.from({ length: 6 }, (_, w) => days.slice(w * 7, w * 7 + 7));
@@ -50,7 +51,10 @@ export function MonthView({ anchor, events, tasks, colors, onOpenEvent, onMore }
                 role="gridcell"
                 aria-label={LONG.format(day)}
                 aria-current={key === today ? "date" : undefined}
-                className={`flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-r border-q-border p-1 last:border-r-0 ${inMonth ? "" : "opacity-45"}`}
+                onClick={(e) => {
+                  if (!(e.target as HTMLElement).closest("button")) onCreateAt(day);
+                }}
+                className={`flex min-h-0 min-w-0 cursor-default flex-col gap-0.5 overflow-hidden border-r border-q-border p-1 last:border-r-0 ${inMonth ? "" : "opacity-45"}`}
               >
                 <span
                   className={`mb-0.5 flex size-5 items-center justify-center self-start rounded-full text-xs ${key === today ? "bg-[#A98BE0] font-semibold text-q-bg" : "text-q-text-2"}`}

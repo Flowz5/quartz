@@ -19,6 +19,8 @@ interface Props {
   tasks: Task[];
   colors: Map<string, string>;
   onOpenEvent(e: AgendaEvent): void;
+  /** Clic sur un créneau vide : jour et minutes depuis minuit. */
+  onCreateAt(day: Date, minutes: number): void;
 }
 
 /** Journées entières de la semaine, rangées en lignes sans chevauchement. */
@@ -49,7 +51,7 @@ function useNow(): Date {
   return now;
 }
 
-export function WeekView({ anchor, events, tasks, colors, onOpenEvent }: Props) {
+export function WeekView({ anchor, events, tasks, colors, onOpenEvent, onCreateAt }: Props) {
   const days = weekDays(anchor);
   const now = useNow();
   const today = ymd(now);
@@ -100,7 +102,17 @@ export function WeekView({ anchor, events, tasks, colors, onOpenEvent }: Props) 
             ))}
           </div>
           {days.map((d) => (
-            <div key={ymd(d)} role="gridcell" aria-label={LONG.format(d)} className="relative flex-1 border-l border-q-border">
+            <div
+              key={ymd(d)}
+              role="gridcell"
+              aria-label={LONG.format(d)}
+              className="relative flex-1 border-l border-q-border"
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("button")) return;
+                const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+                onCreateAt(d, Math.max(0, Math.min(24 * 60 - 1, Math.floor((y / HOUR) * 60))));
+              }}
+            >
               {Array.from({ length: 24 }, (_, h) => (
                 <div key={h} className="border-b border-q-border/50" style={{ height: HOUR }} />
               ))}

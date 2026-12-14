@@ -10,6 +10,8 @@ export interface Calendar {
   /** Couleur Google (hex). */
   color: string;
   primary: boolean;
+  /** Écriture permise (`accessRole` owner ou writer). */
+  writable: boolean;
 }
 
 export interface AgendaEvent {
@@ -23,6 +25,8 @@ export interface AgendaEvent {
   location?: string;
   description?: string;
   link?: string;
+  /** Occurrence d'une série (`recurringEventId`) : on n'agit que sur elle. */
+  recurring: boolean;
 }
 
 export interface TaskList {
@@ -37,7 +41,12 @@ export interface Task {
   /** Échéance `AAAA-MM-JJ` (Google ne garde que la date). */
   due: string | null;
   done: boolean;
+  notes?: string;
 }
+
+/** Corps de requête prêts à envoyer (voir `drafts.ts`). */
+export type EventBody = Record<string, unknown>;
+export type TaskBody = Record<string, unknown>;
 
 export class AgendaError extends Error {
   constructor(
@@ -82,6 +91,7 @@ export function parseEvent(raw: unknown, calendarId: string): AgendaEvent | null
     location: str(r.location),
     description: str(r.description),
     link: str(r.htmlLink),
+    recurring: !!str(r.recurringEventId),
   };
 }
 
@@ -91,7 +101,7 @@ export function parseTask(raw: unknown, listId: string): Task | null {
   const title = str(r.title)?.trim();
   if (!id || !title || r.deleted === true) return null;
   const due = str(r.due);
-  return { id, listId, title, due: due ? due.slice(0, 10) : null, done: r.status === "completed" };
+  return { id, listId, title, due: due ? due.slice(0, 10) : null, done: r.status === "completed", notes: str(r.notes) };
 }
 
 async function token(): Promise<string> {
@@ -152,6 +162,7 @@ export async function fetchCalendars(): Promise<Calendar[]> {
       name: str(c.summaryOverride) ?? str(c.summary) ?? (c.id as string),
       color: str(c.backgroundColor) ?? "",
       primary: c.primary === true,
+      writable: c.accessRole === "owner" || c.accessRole === "writer",
     }))
     .sort((a, b) => Number(b.primary) - Number(a.primary) || collator.compare(a.name, b.name));
 }
@@ -194,4 +205,54 @@ export async function setTaskDone(task: Task, done: boolean): Promise<void> {
     method: "PATCH",
     body: JSON.stringify(done ? { status: "completed" } : { status: "needsAction", completed: null }),
   });
+}
+
+const eventsUrl = (calendarId: string) => `${CALENDAR}/calendars/${encodeURIComponent(calendarId)}/events`;
+const tasksUrl = (listId: string) => `${TASKS}/lists/${encodeURIComponent(listId)}/tasks`;
+const unreadable = () => new AgendaError("http", "Réponse de Google illisible");
+
+/** Suppression : déjà supprimé chez Google (404, 410) compte comme un succès. */
+async function remove(url: string): Promise<void> {
+  try {
+    await request(url, { method: "DELETE" });
+  } catch (e) {
+    if (e instanceof AgendaError && e.kind === "http" && (e.status === 404 || e.status === 410)) return;
+    throw e;
+  }
+}
+
+async function writeEvent(url: string, method: "POST" | "PATCH", calendarId: string, body: EventBody): Promise<AgendaEvent> {
+  const event = parseEvent(await request(url, { method, body: JSON.stringify(body) }), calendarId);
+  if (!event) throw unreadable();
+  return event;
+}
+
+async function writeTask(url: string, method: "POST" | "PATCH", listId: string, body: TaskBody): Promise<Task> {
+  const task = parseTask(await request(url, { method, body: JSON.stringify(body) }), listId);
+  if (!task) throw unreadable();
+  return task;
+}
+
+export function createEvent(calendarId: string, body: EventBody): Promise<AgendaEvent> {
+  return writeEvent(eventsUrl(calendarId), "POST", calendarId, body);
+}
+
+export function updateEvent(calendarId: string, eventId: string, body: EventBody): Promise<AgendaEvent> {
+  return writeEvent(`${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`, "PATCH", calendarId, body);
+}
+
+export function deleteEvent(calendarId: string, eventId: string): Promise<void> {
+  return remove(`${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`);
+}
+
+export function createTask(listId: string, body: TaskBody): Promise<Task> {
+  return writeTask(tasksUrl(listId), "POST", listId, body);
+}
+
+export function updateTask(task: Task, body: TaskBody): Promise<Task> {
+  return writeTask(`${tasksUrl(task.listId)}/${encodeURIComponent(task.id)}`, "PATCH", task.listId, body);
+}
+
+export function deleteTask(task: Task): Promise<void> {
+  return remove(`${tasksUrl(task.listId)}/${encodeURIComponent(task.id)}`);
 }
