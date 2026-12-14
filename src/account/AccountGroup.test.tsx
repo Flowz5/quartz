@@ -6,6 +6,7 @@ import * as authApi from "./auth-api";
 import { useAuth } from "./auth-store";
 
 vi.mock("./firebase", () => ({ getFirebase: vi.fn() }));
+vi.mock("../agenda/CalendarPicker", () => ({ CalendarPicker: () => <div>Choix des agendas</div> }));
 vi.mock("./auth-api", () => ({
   onUserChanged: vi.fn(() => () => {}),
   signInWithEmail: vi.fn(() => Promise.resolve()),
@@ -122,4 +123,15 @@ test("Échap dans un champ ne remonte pas jusqu'au shell (l'overlay reste affich
   await userEvent.type(screen.getByLabelText("Email"), "{Escape}");
   window.removeEventListener("keydown", onWindowKey);
   expect(onWindowKey).not.toHaveBeenCalledWith(expect.objectContaining({ key: "Escape" }));
+});
+
+test("Google connecté : choix des agendas affichés ; sinon absent", () => {
+  vi.mocked(authApi.googleStatus).mockResolvedValue(true);
+  useAuth.setState({ user: { ...EMAIL_USER, providers: ["google.com"] }, googleConnected: true });
+  const { unmount } = render(<AccountGroup />);
+  expect(screen.getByText("Choix des agendas")).toBeInTheDocument();
+  unmount();
+  useAuth.setState({ user: EMAIL_USER, googleConnected: false });
+  render(<AccountGroup />);
+  expect(screen.queryByText("Choix des agendas")).toBeNull();
 });

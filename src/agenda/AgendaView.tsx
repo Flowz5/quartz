@@ -4,6 +4,7 @@ import { useAuth } from "../account/auth-store";
 import { useShell } from "../app/shell-store";
 import { BUTTON } from "../settings/ShortcutField";
 import { useAgenda, visibleEvents, visibleTasks } from "./agenda-store";
+import { CalendarMenu } from "./CalendarMenu";
 import { calendarColors } from "./colors-of";
 import { fromYmd, periodTitle, relativeAgo, windowMonths } from "./dates";
 import type { AgendaEvent } from "./google";
@@ -122,6 +123,7 @@ export function AgendaView() {
             Aujourd'hui
           </button>
           <h1 className="ml-2 flex-1 text-base font-semibold text-q-text">{periodTitle(view, anchor)}</h1>
+          <CalendarMenu />
           <div className="flex rounded-md border border-q-border p-0.5">
             <Toggle pressed={view === "month"} onClick={() => setView("month")}>
               Mois
