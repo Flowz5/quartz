@@ -69,13 +69,15 @@ export function SettingsView() {
   const onReset = useCallback(() => apply(api.setShortcut(null)), [apply]);
 
   // Défilement jusqu'au groupe demandé par la palette, une fois les réglages affichés.
+  // Pendant une recherche, l'onglet est caché : on attend qu'il réapparaisse.
   const target = useShell((s) => s.settingsTarget);
-  const loaded = settings !== null && session !== null;
+  const searching = useShell((s) => s.query.trim() !== "");
+  const ready = settings !== null && session !== null && !searching;
   useEffect(() => {
-    if (!target || !loaded) return;
+    if (!target || !ready) return;
     document.getElementById(`settings-${target}`)?.scrollIntoView({ block: "start" });
     useShell.getState().clearSettingsTarget();
-  }, [target, loaded]);
+  }, [target, ready]);
 
   const color = getSection("settings").color;
   if (!settings || !session) {

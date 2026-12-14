@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { hideOverlay } from "../app/overlay";
@@ -122,4 +122,18 @@ test("les réglages chargés et modifiés sont partagés avec la palette", async
   render(<SettingsView />);
   await user.click(await screen.findByRole("switch", { name: "Masquer quand Quartz perd le focus" }));
   expect(useMachineSettings.getState().settings).toEqual({ ...SETTINGS, hideOnBlur: false });
+});
+
+test("pendant une recherche, le défilement attend que l'onglet soit de nouveau visible", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  useShell.setState({ query: "comptes" });
+  render(<SettingsView />);
+  await screen.findByRole("switch", { name: "Démarrer avec la session" });
+  act(() => useShell.setState({ settingsTarget: "comptes" }));
+  expect(scroll).not.toHaveBeenCalled();
+  expect(useShell.getState().settingsTarget).toBe("comptes");
+  act(() => useShell.setState({ query: "" }));
+  await waitFor(() => expect(scroll).toHaveBeenCalled());
+  expect(scroll.mock.contexts[0]).toHaveAttribute("id", "settings-comptes");
 });
