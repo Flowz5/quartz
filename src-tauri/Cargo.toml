@@ -36,6 +36,7 @@ tauri-plugin-opener = "2.7.3"
 keyring-core = "1"
 trash = "5"
 notify-debouncer-full = "0.8"
+ignore = "0.4"
 
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.6"
