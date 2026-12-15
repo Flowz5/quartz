@@ -26,7 +26,7 @@ vi.mock("./api", () => ({
 }));
 
 const SETTINGS: api.MachineSettings = {
-  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: null,
+  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: null, projectPaths: {},
 };
 const X11: api.SessionInfo = { wayland: false, compositor: "other", defaultShortcut: "Ctrl+Super+Space" };
 

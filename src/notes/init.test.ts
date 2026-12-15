@@ -25,7 +25,7 @@ vi.mock("../app/overlay", () => ({
   }),
 }));
 
-const SETTINGS = { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null };
+const SETTINGS = { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null, projectPaths: {} };
 const actions = {
   refresh: vi.fn(() => Promise.resolve()),
   flush: vi.fn(() => Promise.resolve()),

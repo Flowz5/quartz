@@ -16,7 +16,7 @@ vi.mock("./api", async (orig) => {
   };
 });
 
-const SETTINGS = { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null };
+const SETTINGS = { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null, projectPaths: {} };
 const note = (text: string, hash: string) => ({ text, hash, crlf: false, bom: false });
 const state = () => useNotes.getState();
 const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);

@@ -18,7 +18,7 @@ vi.mock("../../settings/api", () => ({
 }));
 
 const SETTINGS: api.MachineSettings = {
-  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: "/home/moi/dev",
+  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: "/home/moi/dev", projectPaths: {},
 };
 
 function ctx(

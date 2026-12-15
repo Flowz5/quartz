@@ -5,7 +5,7 @@ import { useMachineSettings } from "./machine-store";
 vi.mock("./api", () => ({ getMachineSettings: vi.fn() }));
 
 const SETTINGS: api.MachineSettings = {
-  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null,
+  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null, projectPaths: {},
 };
 
 beforeEach(() => useMachineSettings.setState({ settings: null }));

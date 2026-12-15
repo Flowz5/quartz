@@ -8,6 +8,8 @@ export interface MachineSettings {
   hideOnBlur: boolean;
   vaultPath: string | null;
   projectsDir: string | null;
+  /** Chemin local de chaque projet sur cette machine (id → chemin absolu). */
+  projectPaths: Record<string, string>;
 }
 
 export interface SessionInfo {
@@ -24,6 +26,10 @@ export const setAutostart = (value: boolean) => invoke<MachineSettings>("set_aut
 export const setHideOnBlur = (value: boolean) => invoke<MachineSettings>("set_hide_on_blur", { value });
 export const setPaths = (p: { vaultPath: string | null; projectsDir: string | null }) =>
   invoke<MachineSettings>("set_paths", p);
+
+/** Enregistre (ou efface, avec null) le chemin local d'un projet sur cette machine. */
+export const setProjectPath = (id: string, path: string | null) =>
+  invoke<MachineSettings>("set_project_path", { id, path });
 
 /** Sélecteur de dossier ; la perte du focus ne masque pas l'overlay pendant qu'il est ouvert. */
 export async function pickFolder(): Promise<string | null> {
