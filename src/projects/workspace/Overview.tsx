@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { BUTTON } from "../../settings/ShortcutField";
 import { shortPath, type Project } from "../model";
 import { useHome } from "../ui";
+import { GitOverview } from "./GitOverview";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -15,41 +16,44 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Onglet Aperçu : informations du projet (6c y ajoutera Git et GitHub). */
+/** Onglet Aperçu : état Git et GitHub (dossier présent sur la machine), puis informations du projet. */
 export function Overview({ project, path }: { project: Project; path: string | null }) {
   const home = useHome();
   return (
-    <div className="flex flex-col overflow-auto px-6 py-3">
-      <Field label="Dépôt GitHub">
-        {project.repo ? (
-          <button
-            type="button"
-            className="flex items-center gap-1.5 hover:underline"
-            onClick={() => void openUrl(`https://github.com/${project.repo}`)}
-          >
-            {project.repo}
-            <ExternalLink size={12} />
-          </button>
-        ) : (
-          <span className="text-q-text-2">pas de dépôt GitHub</span>
-        )}
-      </Field>
-      <Field label="Dossier local">
-        {path ? (
-          <>
-            <span className="truncate">{shortPath(path, home)}</span>
-            <button type="button" className={`${BUTTON} flex items-center gap-1.5`} onClick={() => void invoke("projects_open_dir", { path })}>
-              <FolderOpen size={14} strokeWidth={1.75} />
-              Ouvrir le dossier
+    <div className="flex flex-col gap-6 overflow-auto px-6 py-4">
+      {path && <GitOverview project={project} />}
+      <div className="flex flex-col">
+        <Field label="Dépôt GitHub">
+          {project.repo ? (
+            <button
+              type="button"
+              className="flex items-center gap-1.5 hover:underline"
+              onClick={() => void openUrl(`https://github.com/${project.repo}`)}
+            >
+              {project.repo}
+              <ExternalLink size={12} />
             </button>
-          </>
-        ) : (
-          <span className="text-q-text-2">introuvable ici</span>
-        )}
-      </Field>
-      <Field label="Dossier de notes">
-        <span className="truncate">{project.notesDir}</span>
-      </Field>
+          ) : (
+            <span className="text-q-text-2">pas de dépôt GitHub</span>
+          )}
+        </Field>
+        <Field label="Dossier local">
+          {path ? (
+            <>
+              <span className="truncate">{shortPath(path, home)}</span>
+              <button type="button" className={`${BUTTON} flex items-center gap-1.5`} onClick={() => void invoke("projects_open_dir", { path })}>
+                <FolderOpen size={14} strokeWidth={1.75} />
+                Ouvrir le dossier
+              </button>
+            </>
+          ) : (
+            <span className="text-q-text-2">introuvable ici</span>
+          )}
+        </Field>
+        <Field label="Dossier de notes">
+          <span className="truncate">{project.notesDir}</span>
+        </Field>
+      </div>
     </div>
   );
 }

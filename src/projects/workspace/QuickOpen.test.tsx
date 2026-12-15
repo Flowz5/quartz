@@ -11,7 +11,14 @@ vi.mock("@tauri-apps/api/path", () => ({ homeDir: vi.fn(() => Promise.resolve("/
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 vi.mock("../files-api", () => ({}));
 vi.mock("../firestore", () => ({}));
-vi.mock("../github-store", () => ({ githubToken: vi.fn(), githubLost: vi.fn() }));
+vi.mock("../github-store", async () => {
+  const { create } = await import("zustand");
+  return { useGithub: create(() => ({ connected: false })), githubToken: vi.fn(), githubLost: vi.fn() };
+});
+vi.mock("../git-store", async () => {
+  const { create } = await import("zustand");
+  return { useGit: create(() => ({ info: undefined, load: vi.fn(() => Promise.resolve()) })) };
+});
 vi.mock("../../account/auth-store", async () => {
   const { create } = await import("zustand");
   return { useAuth: create(() => ({})) };
