@@ -6,6 +6,7 @@ const ctx: PaletteContext = {
   auth: { status: "ready", user: null, googleConnected: false },
   machine: null,
   notes: { status: "ready", paths: [] },
+  projects: [],
 };
 
 test("sans chiffre : rien, de façon synchrone", () => {

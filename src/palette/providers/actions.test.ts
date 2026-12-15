@@ -33,6 +33,7 @@ function ctx(
     auth: { status: o.status ?? "ready", user: o.user ?? null, googleConnected: false },
     machine: { ...SETTINGS, vaultPath: o.vaultPath === undefined ? SETTINGS.vaultPath : o.vaultPath },
     notes: { status: o.notes ?? "ready", paths: [] },
+    projects: [],
   };
 }
 const ids = (c: PaletteContext) => actionsProvider.items!(c).map((i) => i.id);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { useAuth } from "../account/auth-store";
 import { useNotes } from "../notes/notes-store";
+import { useProjects } from "../projects/projects-store";
 import { useMachineSettings } from "../settings/machine-store";
 import type { SectionId } from "../app/sections";
 import { flatten, homeGroups, orderGroups, search } from "./engine";
@@ -17,13 +18,15 @@ export function usePaletteContext(): PaletteContext {
   const machine = useMachineSettings((s) => s.settings);
   const vaultStatus = useNotes((s) => s.status);
   const entries = useNotes((s) => s.entries);
+  const projects = useProjects((s) => s.projects);
   return useMemo(
     () => ({
       auth: { status, user, googleConnected },
       machine,
       notes: { status: vaultStatus, paths: entries.filter((e) => !e.dir).map((e) => e.path) },
+      projects,
     }),
-    [status, user, googleConnected, machine, vaultStatus, entries],
+    [status, user, googleConnected, machine, vaultStatus, entries, projects],
   );
 }
 
