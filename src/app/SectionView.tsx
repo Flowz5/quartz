@@ -1,5 +1,6 @@
 import { AgendaView } from "../agenda/AgendaView";
 import { NotesView } from "../notes/NotesView";
+import { ProjectsView } from "../projects/ProjectsView";
 import { SettingsView } from "../settings/SettingsView";
 import { getSection, type SectionId } from "./sections";
 
@@ -7,6 +8,7 @@ export function SectionView({ id }: { id: SectionId }) {
   if (id === "settings") return <SettingsView />;
   if (id === "notes") return <NotesView />;
   if (id === "agenda") return <AgendaView />;
+  if (id === "projects") return <ProjectsView />;
   const section = getSection(id);
   return (
     <section className="flex flex-1 flex-col gap-1 overflow-auto p-6">

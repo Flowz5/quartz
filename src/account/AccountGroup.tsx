@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CalendarPicker } from "../agenda/CalendarPicker";
 import { BUTTON } from "../settings/ShortcutField";
 import { Group, Row } from "../settings/ui";
+import { GitHubRow } from "./GitHubRow";
 import * as authApi from "./auth-api";
 import { refreshGoogle, useAuth } from "./auth-store";
 
@@ -187,6 +188,7 @@ export function AccountGroup() {
           </button>
         </Row>
         <GoogleRow user={user} />
+        <GitHubRow />
       </>
     );
   }

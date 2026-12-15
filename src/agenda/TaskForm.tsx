@@ -6,7 +6,7 @@ import { fromYmd } from "./dates";
 import { newEventDraft, validateTask, type TaskDraft } from "./drafts";
 import { Field, FIELD, KindSwitch, Sheet, writeError } from "./form-ui";
 import type { Task } from "./google";
-import { useCardKeys } from "./use-card-keys";
+import { useCardKeys } from "../app/use-card-keys";
 
 /** Formulaire de tâche (création ou modification). La liste ne se choisit qu'à la création. */
 export function TaskForm({ draft: initial, existing }: { draft: TaskDraft; existing?: Task }) {

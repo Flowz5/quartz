@@ -6,7 +6,7 @@ import { fromYmd } from "./dates";
 import { taskDraftFrom } from "./drafts";
 import { Sheet, writeError } from "./form-ui";
 import type { Task } from "./google";
-import { useCardKeys } from "./use-card-keys";
+import { useCardKeys } from "../app/use-card-keys";
 
 const DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 

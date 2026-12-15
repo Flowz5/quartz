@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { AccountUser } from "../account/auth-api";
 import type { VaultStatus } from "../notes/notes-store";
+import type { Project } from "../projects/model";
 import type { MachineSettings } from "../settings/api";
 
 export interface PaletteAction {
@@ -40,6 +41,8 @@ export interface PaletteContext {
   machine: MachineSettings | null;
   /** État de la vault et chemins des notes (`.md`). */
   notes: { status: VaultStatus; paths: string[] };
+  /** Projets de la liste (vide sans compte Quartz). */
+  projects: Project[];
 }
 
 export interface Provider {

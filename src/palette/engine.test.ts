@@ -8,6 +8,7 @@ const ctx: PaletteContext = {
   auth: { status: "ready", user: null, googleConnected: false },
   machine: null,
   notes: { status: "ready", paths: [] },
+  projects: [],
 };
 
 function item(id: string, title: string, extra: Partial<PaletteItem> = {}): PaletteItem {

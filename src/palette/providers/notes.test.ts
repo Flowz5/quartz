@@ -14,8 +14,9 @@ vi.mock("../../app/overlay", () => ({ hideOverlay: vi.fn(), quitApp: vi.fn() }))
 const PATHS = ["Cours/Maths/Intégrales.md", "Inbox.md"];
 const ctx = (status: PaletteContext["notes"]["status"] = "ready"): PaletteContext => ({
   auth: { status: "ready", user: null, googleConnected: false },
-  machine: { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null },
+  machine: { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null, projectPaths: {} },
   notes: { status, paths: PATHS },
+  projects: [],
 });
 
 const open = vi.fn(() => Promise.resolve());

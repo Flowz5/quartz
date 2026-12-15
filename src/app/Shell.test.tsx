@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { calcProvider } from "../palette/calc/provider";
 import { useAuth } from "../account/auth-store";
 import { usePaletteHistory } from "../palette/history";
 import { usePalette } from "../palette/palette-store";
@@ -31,6 +32,12 @@ vi.mock("../settings/api", () => ({
   getSessionInfo: vi.fn(() => new Promise(() => {})),
 }));
 
+// mathjs se charge à la première saisie d'un calcul : on le charge une fois avant les tests, sinon
+// l'attente dépasse les délais quand toute la suite tourne en parallèle.
+beforeAll(async () => {
+  await calcProvider.search!("1+1", { auth: { status: "ready", user: null, googleConnected: false }, machine: null, notes: { status: "ready", paths: [] }, projects: [] }, false);
+}, 20_000);
+
 beforeEach(() => {
   localStorage.clear();
   useShell.setState({ section: "home", query: "", settingsTarget: null });
@@ -60,8 +67,8 @@ test("Échap vide d'abord la saisie, puis masque", async () => {
 test("cliquer sur une icône change de section", async () => {
   const user = userEvent.setup();
   render(<Shell />);
-  await user.click(screen.getByRole("button", { name: "Projets" }));
-  expect(screen.getByRole("heading", { name: "Projets" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Navigateur" }));
+  expect(screen.getByRole("heading", { name: "Navigateur" })).toBeInTheDocument();
 });
 
 test("Ctrl+K remet le focus dans la palette", async () => {
@@ -88,22 +95,22 @@ test("open-section change de section", async () => {
 
 test("taper affiche les résultats à la place de la section, vider la saisie la rend", async () => {
   const user = userEvent.setup();
-  useShell.setState({ section: "projects" });
+  useShell.setState({ section: "browser" });
   render(<Shell />);
-  await user.type(screen.getByRole("searchbox"), "proj");
-  expect(screen.queryByRole("heading", { name: "Projets" })).toBeNull();
-  expect(screen.getByRole("option", { name: /Projets/ })).toHaveAttribute("aria-selected", "true");
+  await user.type(screen.getByRole("searchbox"), "navig");
+  expect(screen.queryByRole("heading", { name: "Navigateur" })).toBeNull();
+  expect(screen.getByRole("option", { name: /Navigateur/ })).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Escape}");
-  expect(screen.getByRole("heading", { name: "Projets" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Navigateur" })).toBeVisible();
   expect(screen.queryByRole("listbox")).toBeNull();
 });
 
 test("une saisie faite d'espaces garde la section", async () => {
   const user = userEvent.setup();
-  useShell.setState({ section: "projects" });
+  useShell.setState({ section: "browser" });
   render(<Shell />);
   await user.type(screen.getByRole("searchbox"), "   ");
-  expect(screen.getByRole("heading", { name: "Projets" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Navigateur" })).toBeVisible();
 });
 
 test("Accueil, saisie vide : Récents puis Sections", () => {

@@ -18,7 +18,7 @@ vi.mock("../../settings/api", () => ({
 }));
 
 const SETTINGS: api.MachineSettings = {
-  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: "/home/moi/dev",
+  shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: "/home/moi/dev", projectPaths: {},
 };
 
 function ctx(
@@ -33,6 +33,7 @@ function ctx(
     auth: { status: o.status ?? "ready", user: o.user ?? null, googleConnected: false },
     machine: { ...SETTINGS, vaultPath: o.vaultPath === undefined ? SETTINGS.vaultPath : o.vaultPath },
     notes: { status: o.notes ?? "ready", paths: [] },
+    projects: [],
   };
 }
 const ids = (c: PaletteContext) => actionsProvider.items!(c).map((i) => i.id);

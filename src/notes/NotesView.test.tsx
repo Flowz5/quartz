@@ -22,7 +22,7 @@ vi.mock("../settings/api", () => ({
 }));
 vi.mock("./api", async (orig) => ({ ...(await orig<typeof import("./api")>()), openAttachment: vi.fn() }));
 
-const SETTINGS = { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/media/cle/Class", projectsDir: null };
+const SETTINGS = { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/media/cle/Class", projectsDir: null, projectPaths: {} };
 const ENTRIES = [
   { path: "Cours", dir: true },
   { path: "Cours/Maths", dir: true },

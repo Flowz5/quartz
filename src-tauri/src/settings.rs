@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -17,6 +18,8 @@ pub struct MachineSettings {
     pub hide_on_blur: bool,
     pub vault_path: Option<String>,
     pub projects_dir: Option<String>,
+    /// Chemin local de chaque projet sur cette machine (id du projet → chemin absolu).
+    pub project_paths: HashMap<String, String>,
 }
 
 impl Default for MachineSettings {
@@ -27,6 +30,7 @@ impl Default for MachineSettings {
             hide_on_blur: true,
             vault_path: None,
             projects_dir: None,
+            project_paths: HashMap::new(),
         }
     }
 }
@@ -194,6 +198,23 @@ pub fn set_paths(
     })
 }
 
+/// Enregistre (ou efface, avec `None`) le chemin local d'un projet sur cette machine.
+#[tauri::command]
+pub fn set_project_path(
+    app: AppHandle,
+    id: String,
+    path: Option<String>,
+) -> Result<MachineSettings, String> {
+    update(&app, |s| match path {
+        Some(p) => {
+            s.project_paths.insert(id, p);
+        }
+        None => {
+            s.project_paths.remove(&id);
+        }
+    })
+}
+
 #[tauri::command]
 pub fn set_hide_on_blur(app: AppHandle, value: bool) -> Result<MachineSettings, String> {
     update(&app, |s| s.hide_on_blur = value)
@@ -207,6 +228,15 @@ mod tests {
     #[test]
     fn absent_premier_lancement() {
         assert_eq!(parse_settings(None), (MachineSettings::default(), true));
+    }
+    #[test]
+    fn chemins_de_projets_par_defaut_vides() {
+        assert!(parse_settings(Some(json!({}))).0.project_paths.is_empty());
+    }
+    #[test]
+    fn chemins_de_projets_lus() {
+        let (s, _) = parse_settings(Some(json!({"projectPaths": {"p1": "/x"}})));
+        assert_eq!(s.project_paths.get("p1").map(String::as_str), Some("/x"));
     }
     #[test]
     fn objet_vide_valeurs_par_defaut() {

@@ -5,7 +5,7 @@ import { useAgenda } from "./agenda-store";
 import { newTaskDraft, validateEvent, type EventDraft } from "./drafts";
 import { Field, FIELD, KindSwitch, Sheet, writeError } from "./form-ui";
 import type { AgendaEvent } from "./google";
-import { useCardKeys } from "./use-card-keys";
+import { useCardKeys } from "../app/use-card-keys";
 
 /** Formulaire d'événement (création ou modification d'une occurrence). */
 export function EventForm({ draft: initial, existing }: { draft: EventDraft; existing?: AgendaEvent }) {

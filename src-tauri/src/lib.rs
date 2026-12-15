@@ -1,7 +1,10 @@
+mod github;
 mod google;
 mod hyprland;
+mod keyring;
 mod launch;
 mod overlay;
+mod projects;
 mod session;
 mod settings;
 mod shortcut;
@@ -39,6 +42,7 @@ pub fn run() {
             app.manage(settings::SettingsState(std::sync::Mutex::new(machine)));
             app.manage(settings::BlurSuppressed::default());
             app.manage(google::commands::GoogleState::default());
+            app.manage(github::commands::GithubState::default());
             app.manage(vault::watch::VaultWatch::default());
             settings::init_autostart(app.handle(), first_run);
             tray::create(app.handle())?;
@@ -77,6 +81,12 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            github::commands::github_cancel,
+            github::commands::github_device_code,
+            github::commands::github_sign_out,
+            github::commands::github_status,
+            github::commands::github_token,
+            github::commands::github_wait,
             google::commands::google_access_token,
             google::commands::google_cancel,
             google::commands::google_sign_in,
@@ -88,7 +98,13 @@ pub fn run() {
             settings::set_hide_on_blur,
             settings::set_autostart,
             settings::set_paths,
+            settings::set_project_path,
             settings::suppress_blur,
+            projects::projects_check,
+            projects::projects_clone,
+            projects::projects_open_dir,
+            projects::projects_remote,
+            projects::projects_scan,
             session::session_info,
             shortcut::set_shortcut,
             vault::commands::vault_append_inbox,

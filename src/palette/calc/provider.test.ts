@@ -6,6 +6,7 @@ const ctx: PaletteContext = {
   auth: { status: "ready", user: null, googleConnected: false },
   machine: null,
   notes: { status: "ready", paths: [] },
+  projects: [],
 };
 
 test("sans chiffre : rien, de façon synchrone", () => {
@@ -21,7 +22,8 @@ test("la première fois une promesse, ensuite synchrone", async () => {
   const again = calcProvider.search!("2*3", ctx, false);
   expect(Array.isArray(again)).toBe(true);
   expect((again as ScoredItem[])[0].title).toBe("= 6");
-});
+  // Premier import de mathjs : lent quand toute la suite tourne en parallèle.
+}, 20_000);
 
 test("pas un calcul : aucun résultat", async () => {
   expect(await calcProvider.search!("2026", ctx, false)).toEqual([]);

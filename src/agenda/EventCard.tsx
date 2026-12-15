@@ -7,7 +7,7 @@ import { useAgenda } from "./agenda-store";
 import { calendarColors, DEFAULT_COLOR } from "./colors-of";
 import { eventDraftFrom } from "./drafts";
 import { writeError } from "./form-ui";
-import { useCardKeys } from "./use-card-keys";
+import { useCardKeys } from "../app/use-card-keys";
 import type { AgendaEvent, Calendar } from "./google";
 
 const DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
