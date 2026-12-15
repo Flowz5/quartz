@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { useAuth } from "../account/auth-store";
 import { initProjects } from "./init";
 import { useProjects } from "./projects-store";
+import { useGit } from "./git-store";
 import { useWorkspace } from "./workspace/workspace-store";
 
 const mocks = vi.hoisted(() => ({ shown: () => {} }));
@@ -18,6 +19,7 @@ vi.mock("../account/auth-store", async () => {
 vi.mock("./github-store", () => ({ githubToken: vi.fn(), githubLost: vi.fn() }));
 vi.mock("./firestore", () => ({}));
 
+const git = { refresh: vi.fn(() => Promise.resolve()), fetchRemote: vi.fn(() => Promise.resolve()), loadPulls: vi.fn(() => Promise.resolve()) };
 const files = { recheck: vi.fn(() => Promise.resolve()), refreshDirs: vi.fn(() => Promise.resolve()) };
 const actions = { resolve: vi.fn(() => Promise.resolve()), resetFor: vi.fn() };
 
@@ -28,6 +30,7 @@ beforeEach(() => {
   useAuth.setState({ user: null } as never);
   useProjects.setState({ ...actions, view: { kind: "list" } });
   useWorkspace.setState(files);
+  useGit.setState({ ...git, projectId: null });
   dispose = initProjects();
 });
 
@@ -60,4 +63,16 @@ test("overlay affiché sur un projet ouvert : fichiers et dossiers revérifiés"
   mocks.shown();
   expect(files.recheck).toHaveBeenCalled();
   expect(files.refreshDirs).toHaveBeenCalled();
+});
+
+test("overlay affiché sur un projet ouvert : état Git, fetch espacé et PR", async () => {
+  await Promise.resolve();
+  useGit.setState({ projectId: "q" });
+  mocks.shown();
+  expect(git.refresh).not.toHaveBeenCalled();
+  useProjects.setState({ view: { kind: "project", id: "q" } });
+  mocks.shown();
+  expect(git.refresh).toHaveBeenCalled();
+  expect(git.fetchRemote).toHaveBeenCalledWith(false);
+  expect(git.loadPulls).toHaveBeenCalled();
 });
