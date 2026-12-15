@@ -1,6 +1,7 @@
 import { useAuth } from "../account/auth-store";
 import { onOverlayShown } from "../app/overlay";
 import { useProjects } from "./projects-store";
+import { useWorkspace } from "./workspace/workspace-store";
 
 /** Branche les projets sur le compte et l'overlay. À appeler une fois au démarrage ;
  *  renvoie la fonction qui défait tout (tests). */
@@ -19,7 +20,17 @@ export function initProjects(): () => void {
 
   // Un dossier a pu être déplacé ou supprimé pendant que Quartz était masqué.
   let disposed = false;
-  void onOverlayShown(() => void projects().resolve()).then((fn) => (disposed ? fn() : cleanups.push(fn)));
+  // Les fichiers ouverts ont pu changer ailleurs (éditeur externe, git).
+  function onShown() {
+    void projects().resolve();
+    const { view } = projects();
+    const ws = useWorkspace.getState();
+    if (view.kind === "project" && ws.projectId === view.id) {
+      void ws.recheck();
+      void ws.refreshDirs();
+    }
+  }
+  void onOverlayShown(onShown).then((fn) => (disposed ? fn() : cleanups.push(fn)));
   cleanups.push(() => (disposed = true));
 
   return () => cleanups.forEach((fn) => fn());

@@ -6,6 +6,7 @@ import * as fs from "./firestore";
 import * as gh from "./github";
 import type { Project, Repo } from "./model";
 import { useProjects } from "./projects-store";
+import { useWorkspace } from "./workspace/workspace-store";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("./firestore", () => ({
@@ -104,7 +105,10 @@ test("remove : document et chemin local effacés, aucun fichier touché", async 
   useMachineSettings.setState({ settings: { ...SETTINGS, projectPaths: { q: "/x/q" } } });
   useProjects.setState({ projects: [p("q", "f/q")] });
   rust({});
+  const forget = vi.fn();
+  useWorkspace.setState({ forget });
   await useProjects.getState().remove("q");
+  expect(forget).toHaveBeenCalledWith("q");
   expect(fs.deleteProject).toHaveBeenCalledWith("u1", "q");
   expect(settingsApi.setProjectPath).toHaveBeenCalledWith("q", null);
   expect(invoke).not.toHaveBeenCalled();
