@@ -2,6 +2,7 @@ import { useAuth } from "../account/auth-store";
 import { useShell } from "../app/shell-store";
 import { BUTTON } from "../settings/ShortcutField";
 import { AddProject } from "./AddProject";
+import { CreateProject } from "./create/CreateProject";
 import { ProjectList } from "./ProjectList";
 import { ProjectPage } from "./ProjectPage";
 import { useProjects } from "./projects-store";
@@ -26,5 +27,6 @@ export function ProjectsView() {
   }
   if (view.kind === "project") return <ProjectPage id={view.id} />;
   if (view.kind === "add") return <AddProject />;
+  if (view.kind === "create") return <CreateProject />;
   return <ProjectList />;
 }

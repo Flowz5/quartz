@@ -1,11 +1,11 @@
-import { Folder, FolderPlus } from "lucide-react";
+import { Folder, FolderGit2, FolderPlus } from "lucide-react";
 import { useShell } from "../../app/shell-store";
 import { useProjects } from "../../projects/projects-store";
 import type { PaletteItem, Provider } from "../types";
 
 const ROSE = "#E8A3B8";
 
-/** Projets de la liste, et l'ajout d'un projet. */
+/** Projets de la liste, l'ajout et la création d'un projet. */
 export const projectsProvider: Provider = {
   id: "projects",
   group: "Projets",
@@ -39,6 +39,20 @@ export const projectsProvider: Provider = {
         run: () => {
           useShell.getState().setSection("projects");
           void useProjects.getState().openAdd();
+        },
+      },
+    });
+    items.push({
+      id: "action:project-create",
+      title: "Créer un projet",
+      keywords: ["projet", "nouveau", "github", "dépôt", "créer"],
+      icon: FolderGit2,
+      color: ROSE,
+      primary: {
+        label: "Ouvrir",
+        run: () => {
+          useShell.getState().setSection("projects");
+          useProjects.getState().openCreate();
         },
       },
     });
