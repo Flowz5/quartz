@@ -1,5 +1,5 @@
 import { ChevronLeft } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { BUTTON } from "../settings/ShortcutField";
 import { useMachineSettings } from "../settings/machine-store";
 import { useProjects } from "./projects-store";
@@ -7,6 +7,7 @@ import { ROSE } from "./ui";
 import { FilePane } from "./workspace/FilePane";
 import { FileTree } from "./workspace/FileTree";
 import { Overview } from "./workspace/Overview";
+import { QuickOpen } from "./workspace/QuickOpen";
 import { TabBar } from "./workspace/TabBar";
 import { useWorkspace } from "./workspace/workspace-store";
 
@@ -19,16 +20,31 @@ export function ProjectPage({ id }: { id: string }) {
   const found = path !== null && existing.has(path);
   const loaded = useWorkspace((s) => s.projectId === id);
   const activeTab = useWorkspace((s) => (s.projectId === id ? s.tabs.find((t) => t.path === s.active) : undefined));
+  const [quickOpen, setQuickOpen] = useState(false);
+  const ready = found && loaded;
 
   useEffect(() => {
     if (found && useWorkspace.getState().projectId !== id) void useWorkspace.getState().load(id);
   }, [found, id]);
 
+  // Ctrl+P, même depuis l'éditeur (en capture : avant CodeMirror et le navigateur).
+  useEffect(() => {
+    if (!ready) return;
+    function onKey(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "p") return;
+      e.preventDefault();
+      e.stopPropagation();
+      setQuickOpen(true);
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [ready]);
+
   // Échap hors de l'éditeur (celui-ci le traite lui-même) : ferme la confirmation, sinon revient
   // à la liste. En capture : passe avant le shell, Quartz n'est jamais masqué d'ici.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape" || (e.target as Element | null)?.closest?.(".cm-editor")) return;
+      if (e.key !== "Escape" || (e.target as Element | null)?.closest?.(".cm-editor, [role=combobox]")) return;
       e.preventDefault();
       e.stopPropagation();
       const ws = useWorkspace.getState();
@@ -61,8 +77,9 @@ export function ProjectPage({ id }: { id: string }) {
           {project.name}
         </h1>
       </header>
-      {found && loaded ? (
-        <div className="flex min-h-0 flex-1">
+      {ready ? (
+        <div className="relative flex min-h-0 flex-1">
+          {quickOpen && <QuickOpen onClose={() => setQuickOpen(false)} />}
           <FileTree />
           <div className="flex min-w-0 flex-1 flex-col">
             <TabBar />
