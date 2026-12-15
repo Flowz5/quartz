@@ -1,4 +1,4 @@
-import { ChevronLeft, FolderOpen } from "lucide-react";
+import { ChevronLeft, FolderOpen, FolderPlus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShell } from "../app/shell-store";
 import { useCardKeys } from "../app/use-card-keys";
@@ -210,6 +210,10 @@ export function AddProject() {
         <button type="button" className={`${BUTTON} flex items-center gap-1.5`} onClick={() => void fromFolder()}>
           <FolderOpen size={14} strokeWidth={1.75} />
           Choisir un dossier…
+        </button>
+        <button type="button" className={`${BUTTON} flex items-center gap-1.5`} onClick={() => useProjects.getState().openCreate()}>
+          <FolderPlus size={14} strokeWidth={1.75} />
+          Créer un projet
         </button>
       </div>
     </section>

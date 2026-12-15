@@ -4,6 +4,7 @@ mod hyprland;
 mod keyring;
 mod launch;
 mod overlay;
+mod project_create;
 mod project_files;
 mod project_git;
 mod projects;
@@ -103,6 +104,10 @@ pub fn run() {
             settings::set_paths,
             settings::set_project_path,
             settings::suppress_blur,
+            project_create::create_dir,
+            project_create::create_init,
+            project_create::create_origin,
+            project_create::create_push,
             project_files::project_files,
             project_files::project_list_dir,
             project_files::project_open_file,

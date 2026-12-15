@@ -21,11 +21,12 @@ const ctx: PaletteContext = {
 };
 
 const openAdd = vi.fn(() => Promise.resolve());
+const openCreate = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
   useShell.setState({ section: "home", query: "" });
-  useProjects.setState({ view: { kind: "list" }, openAdd });
+  useProjects.setState({ view: { kind: "list" }, openAdd, openCreate });
 });
 
 test("un item par projet, plus l'ajout", () => {
@@ -34,6 +35,7 @@ test("un item par projet, plus l'ajout", () => {
     ["project:q", "quartz", "flowz5/quartz"],
     ["project:m", "memoire", undefined],
     ["action:project-add", "Ajouter un projet", undefined],
+    ["action:project-create", "Créer un projet", undefined],
   ]);
   expect(projectsProvider.group).toBe("Projets");
 });
@@ -45,9 +47,15 @@ test("Ouvrir : section Projets sur le projet", async () => {
 });
 
 test("Ajouter un projet ouvre le panneau", async () => {
-  await projectsProvider.items!(ctx).slice(-1)[0].primary.run();
+  await projectsProvider.items!(ctx).slice(-2)[0].primary.run();
   expect(useShell.getState().section).toBe("projects");
   expect(openAdd).toHaveBeenCalled();
+});
+
+test("Créer un projet ouvre le formulaire", async () => {
+  await projectsProvider.items!(ctx).slice(-1)[0].primary.run();
+  expect(useShell.getState().section).toBe("projects");
+  expect(openCreate).toHaveBeenCalled();
 });
 
 test("sans compte Quartz : rien", () => {
