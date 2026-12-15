@@ -116,7 +116,10 @@ fn wait_blocking(code: &DeviceCode, cancel: &AtomicBool) -> Result<String, Githu
         let until = Instant::now() + interval;
         while Instant::now() < until {
             if cancel.load(Ordering::SeqCst) {
-                return Err(GithubError::new(GithubErrorCode::Cancelled, "Connexion annulée"));
+                return Err(GithubError::new(
+                    GithubErrorCode::Cancelled,
+                    "Connexion annulée",
+                ));
             }
             std::thread::sleep(Duration::from_millis(200));
         }

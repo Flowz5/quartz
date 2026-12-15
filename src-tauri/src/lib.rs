@@ -4,6 +4,7 @@ mod hyprland;
 mod keyring;
 mod launch;
 mod overlay;
+mod projects;
 mod session;
 mod settings;
 mod shortcut;
@@ -97,7 +98,13 @@ pub fn run() {
             settings::set_hide_on_blur,
             settings::set_autostart,
             settings::set_paths,
+            settings::set_project_path,
             settings::suppress_blur,
+            projects::projects_check,
+            projects::projects_clone,
+            projects::projects_open_dir,
+            projects::projects_remote,
+            projects::projects_scan,
             session::session_info,
             shortcut::set_shortcut,
             vault::commands::vault_append_inbox,
