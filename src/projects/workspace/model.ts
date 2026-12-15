@@ -90,3 +90,18 @@ export function notesOf(entries: { path: string; dir: boolean }[], notesDir: str
     .map((e) => e.path)
     .sort((a, b) => a.localeCompare(b));
 }
+
+/** Dossiers (ancêtres) qui contiennent au moins un fichier avec un état Git. */
+export function dirsWithChanges(changes: Record<string, unknown>): Set<string> {
+  const dirs = new Set<string>();
+  for (const path of Object.keys(changes)) {
+    let i = path.lastIndexOf("/");
+    while (i > 0) {
+      const dir = path.slice(0, i);
+      if (dirs.has(dir)) break;
+      dirs.add(dir);
+      i = dir.lastIndexOf("/");
+    }
+  }
+  return dirs;
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isBinaryError, notesOf, parseStoredWorkspace, pushRecent, searchFiles, tabLabels } from "./model";
+import { dirsWithChanges, isBinaryError, notesOf, parseStoredWorkspace, pushRecent, searchFiles, tabLabels } from "./model";
 
 test("noms d'onglets ambigus", () => {
   expect(tabLabels(["src/index.ts", "lib/index.ts", "src/App.tsx"])).toEqual({
@@ -63,4 +63,9 @@ test("notesOf : notes du dossier, récursif, sans voisin au préfixe commun", ()
     ),
   ).toEqual(["Projets/quartz/a.md", "Projets/quartz/sous/b.MD"]);
   expect(notesOf([e("Projets/q/a.md")], "Projets/q/")).toEqual(["Projets/q/a.md"]);
+});
+
+test("dirsWithChanges", () => {
+  expect([...dirsWithChanges({ "src/a/b.ts": "modified", "c.ts": "untracked", "src/d.ts": "added" })].sort()).toEqual(["src", "src/a"]);
+  expect(dirsWithChanges({}).size).toBe(0);
 });

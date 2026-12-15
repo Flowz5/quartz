@@ -84,6 +84,7 @@ beforeEach(() => {
 test("explorateur : dossiers dépliés, clic dossier et fichier, dossier illisible", async () => {
   useWorkspace.setState({ expanded: ["src", "docs"] });
   render(<ProjectPage id="q" />);
+  // Sans état Git : libellés de la 6b.
   const tree = screen.getByRole("tree", { name: "Explorateur" });
   expect(within(tree).getAllByRole("treeitem").map((i) => i.getAttribute("aria-label"))).toEqual([
     "src",
@@ -221,4 +222,24 @@ test("dossier introuvable : Aperçu et Notes quand même", async () => {
   expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-label"))).toEqual(["Aperçu", "Notes"]);
   await userEvent.click(screen.getByRole("tab", { name: "Notes" }));
   expect(screen.getByRole("button", { name: "Nouvelle note" })).toBeInTheDocument();
+});
+
+test("explorateur : état Git des fichiers et dossiers", async () => {
+  const { useGit } = await import("../git-store");
+  useGit.setState({
+    projectId: "q",
+    info: { branch: "main", head: "a", upstream: null, ahead: 0, behind: 0, branches: [], commits: [], changes: { "src/App.tsx": "modified", "package.json": "untracked" } },
+  } as never);
+  useWorkspace.setState({ expanded: ["src"] });
+  render(<ProjectPage id="q" />);
+  const tree = screen.getByRole("tree", { name: "Explorateur" });
+  expect(within(tree).getAllByRole("treeitem").map((i) => i.getAttribute("aria-label"))).toEqual([
+    "src, contient des modifications",
+    "App.tsx, modifié",
+    "docs",
+    "package.json, non suivi",
+  ]);
+  expect(within(tree).getByText("M")).toBeInTheDocument();
+  expect(within(tree).getByText("U")).toBeInTheDocument();
+  useGit.setState({ projectId: "autre" } as never);
 });

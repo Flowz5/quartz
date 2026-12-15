@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as api from "../files-api";
+import { useGit } from "../git-store";
 import { useWorkspace } from "./workspace-store";
 
+vi.mock("../git-store", async () => {
+  const { create } = await import("zustand");
+  return { useGit: create(() => ({ projectId: "p1", refresh: vi.fn(() => Promise.resolve()) })) };
+});
 vi.mock("../files-api", () => ({
   listDir: vi.fn(() => Promise.resolve([])),
   listFiles: vi.fn(),
@@ -205,4 +210,12 @@ test("onglets fixes : showNotes, activate(null) revient à l'Aperçu", async () 
   expect(useWorkspace.getState()).toMatchObject({ active: "a.ts", fixed: "notes" });
   await useWorkspace.getState().activate(null);
   expect(useWorkspace.getState()).toMatchObject({ active: null, fixed: "overview" });
+});
+
+test("enregistrement réussi : état Git relu", async () => {
+  await opened();
+  useWorkspace.getState().edit("a.ts", "deux");
+  vi.mocked(api.writeFile).mockResolvedValueOnce("h2");
+  await useWorkspace.getState().save("a.ts");
+  expect(useGit.getState().refresh).toHaveBeenCalled();
 });

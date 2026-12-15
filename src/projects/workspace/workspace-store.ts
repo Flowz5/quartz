@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import * as api from "../files-api";
+import { useGit } from "../git-store";
 import type { DirEntry } from "../files-api";
 import { isBinaryError, parseStoredWorkspace, pushRecent, type StoredWorkspace } from "./model";
 
@@ -164,6 +165,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         message: null,
         saved: draft === text,
       });
+      if (useGit.getState().projectId === id) void useGit.getState().refresh();
     } catch (e) {
       const code = codeOf(e);
       if (code === "conflict") patchTab(path, { state: "conflict", message: null });
