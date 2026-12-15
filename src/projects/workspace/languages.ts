@@ -1,3 +1,8 @@
+import { css } from "@codemirror/lang-css";
+import { html } from "@codemirror/lang-html";
+import { javascript } from "@codemirror/lang-javascript";
+import { markdown } from "@codemirror/lang-markdown";
+import { StreamLanguage } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 
 export type LanguageId =
@@ -67,24 +72,25 @@ export function languageFor(path: string): LanguageId {
 
 export const languageLabel = (id: LanguageId) => LABELS[id];
 
+// Markdown, HTML, CSS et JS sont déjà dans le bundle principal (éditeur de notes) : importés
+// directement. Les autres langages sont chargés à la première demande.
 async function legacy(mode: "toml" | "yaml" | "shell"): Promise<Extension> {
-  const { StreamLanguage } = await import("@codemirror/language");
   if (mode === "toml") return StreamLanguage.define((await import("@codemirror/legacy-modes/mode/toml")).toml);
   if (mode === "yaml") return StreamLanguage.define((await import("@codemirror/legacy-modes/mode/yaml")).yaml);
   return StreamLanguage.define((await import("@codemirror/legacy-modes/mode/shell")).shell);
 }
 
 const LOADERS: Record<Exclude<LanguageId, "text">, () => Promise<Extension>> = {
-  javascript: async () => (await import("@codemirror/lang-javascript")).javascript(),
-  jsx: async () => (await import("@codemirror/lang-javascript")).javascript({ jsx: true }),
-  typescript: async () => (await import("@codemirror/lang-javascript")).javascript({ typescript: true }),
-  tsx: async () => (await import("@codemirror/lang-javascript")).javascript({ typescript: true, jsx: true }),
+  javascript: async () => javascript(),
+  jsx: async () => javascript({ jsx: true }),
+  typescript: async () => javascript({ typescript: true }),
+  tsx: async () => javascript({ typescript: true, jsx: true }),
   python: async () => (await import("@codemirror/lang-python")).python(),
   rust: async () => (await import("@codemirror/lang-rust")).rust(),
   json: async () => (await import("@codemirror/lang-json")).json(),
-  html: async () => (await import("@codemirror/lang-html")).html(),
-  css: async () => (await import("@codemirror/lang-css")).css(),
-  markdown: async () => (await import("@codemirror/lang-markdown")).markdown(),
+  html: async () => html(),
+  css: async () => css(),
+  markdown: async () => markdown(),
   toml: () => legacy("toml"),
   yaml: () => legacy("yaml"),
   shell: () => legacy("shell"),

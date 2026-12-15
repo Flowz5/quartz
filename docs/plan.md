@@ -239,7 +239,7 @@ Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. 
 5. **Agenda** : agendas affichés, Google Agenda et Tasks, vues mois et semaine, création, événement en langage naturel.
 6. **Projets**, en quatre temps :
    - **6a. Connexion GitHub, ajout, liste** ([`etape-6a-projets.md`](etape-6a-projets.md), design : [`projets.md`](projets.md)) : connexion par code, ajout depuis la liste des dépôts GitHub (clone retrouvé ou cloné) ou depuis un dossier, liste synchronisée avec chemin par machine.
-   - **6b. Explorateur et éditeur de code.**
+   - **6b. Explorateur et éditeur de code** ([`etape-6b-projets.md`](etape-6b-projets.md), design : [`projets-editeur.md`](projets-editeur.md)) : explorateur qui respecte `.gitignore`, onglets, éditeur CodeMirror (coloration chargée à la demande), `Ctrl+S` avec contrôle des conflits, brouillons gardés, `Ctrl+P`.
    - **6c. Aperçu Git/GitHub et notes liées.**
    - **6d. Création de zéro.**
 7. **Navigateur** : spike webview, clé API de recherche, recherche au style Quartz, favoris, CSS par site.
