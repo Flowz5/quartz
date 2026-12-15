@@ -4,10 +4,12 @@ mod hyprland;
 mod keyring;
 mod launch;
 mod overlay;
+mod project_files;
 mod projects;
 mod session;
 mod settings;
 mod shortcut;
+mod textfile;
 mod tray;
 mod vault;
 
@@ -100,6 +102,12 @@ pub fn run() {
             settings::set_paths,
             settings::set_project_path,
             settings::suppress_blur,
+            project_files::project_files,
+            project_files::project_list_dir,
+            project_files::project_open_file,
+            project_files::project_read,
+            project_files::project_stat,
+            project_files::project_write,
             projects::projects_check,
             projects::projects_clone,
             projects::projects_open_dir,

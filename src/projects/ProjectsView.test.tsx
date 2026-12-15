@@ -135,7 +135,6 @@ test("vue projet : infos, Ouvrir le dossier, Échap revient à la liste sans mas
   render(<ProjectsView />);
   expect(screen.getByRole("heading", { name: "quartz" })).toBeInTheDocument();
   expect(screen.getByText("Projets/quartz")).toBeInTheDocument();
-  expect(screen.getByText("L'explorateur et l'éditeur arrivent à l'étape suivante.")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Ouvrir le dossier" }));
   expect(invoke).toHaveBeenCalledWith("projects_open_dir", { path: "/home/u/dev/quartz" });
   const reached = vi.fn();

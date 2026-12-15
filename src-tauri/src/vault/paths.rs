@@ -32,14 +32,30 @@ fn invalid(rel: &str) -> VaultError {
     )
 }
 
+/// Fichiers cachés : refusés (vault) ou permis sauf `.git` (projets).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hidden {
+    Refuse,
+    AllowExceptGit,
+}
+
 /// Chemin absolu d'un chemin relatif à la vault (séparateur `/`). Refuse ce qui pourrait
 /// sortir de la vault ou viser un fichier caché (`.obsidian`, temporaires…).
 pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, VaultError> {
+    resolve_in(root, rel, Hidden::Refuse)
+}
+
+/// Comme `resolve`, avec le choix des fichiers cachés. `.`, `..` et `.git` sont toujours refusés.
+pub fn resolve_in(root: &Path, rel: &str, hidden: Hidden) -> Result<PathBuf, VaultError> {
     if rel.is_empty() || rel.contains('\\') || rel.starts_with('/') {
         return Err(invalid(rel));
     }
     for part in rel.split('/') {
-        if part.is_empty() || part.starts_with('.') {
+        let refused = match hidden {
+            Hidden::Refuse => part.starts_with('.'),
+            Hidden::AllowExceptGit => part == "." || part == ".." || part == ".git",
+        };
+        if part.is_empty() || refused {
             return Err(invalid(rel));
         }
     }
@@ -66,6 +82,52 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, VaultError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn caches_permis_sauf_git() {
+        let d = tempfile::tempdir().unwrap();
+        assert!(resolve_in(d.path(), ".github/workflows/ci.yml", Hidden::AllowExceptGit).is_ok());
+        assert!(resolve_in(d.path(), ".gitignore", Hidden::AllowExceptGit).is_ok());
+        assert!(resolve_in(d.path(), "src/.env.example", Hidden::AllowExceptGit).is_ok());
+        for bad in [
+            ".git/config",
+            "a/.git/HEAD",
+            ".git",
+            "../x",
+            "/etc/passwd",
+            "a/../../x",
+            "",
+            "a//b",
+            "./a",
+        ] {
+            assert_eq!(
+                resolve_in(d.path(), bad, Hidden::AllowExceptGit)
+                    .unwrap_err()
+                    .code,
+                VaultErrorCode::InvalidPath,
+                "{bad}"
+            );
+        }
+    }
+    #[test]
+    fn vault_refuse_toujours_les_caches() {
+        let d = tempfile::tempdir().unwrap();
+        assert!(resolve_in(d.path(), ".gitignore", Hidden::Refuse).is_err());
+    }
+    #[cfg(unix)]
+    #[test]
+    fn lien_sortant_refuse_dans_un_projet() {
+        let d = tempfile::tempdir().unwrap();
+        let dehors = tempfile::tempdir().unwrap();
+        std::fs::write(dehors.path().join("f"), "x").unwrap();
+        std::os::unix::fs::symlink(dehors.path(), d.path().join("out")).unwrap();
+        assert_eq!(
+            resolve_in(d.path(), "out/f", Hidden::AllowExceptGit)
+                .unwrap_err()
+                .code,
+            VaultErrorCode::InvalidPath
+        );
+    }
     use crate::vault::error::{VaultError, VaultErrorCode};
 
     fn vault() -> tempfile::TempDir {

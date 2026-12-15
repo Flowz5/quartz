@@ -3,12 +3,11 @@ use std::io::Write;
 use std::path::Path;
 
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 
 use super::error::{VaultError, VaultErrorCode};
 use super::paths::resolve;
+use crate::textfile::{self, TextContent, atomic_write, encode};
 
-const BOM: &[u8] = b"\xEF\xBB\xBF";
 const INBOX: &str = "Inbox.md";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -18,23 +17,8 @@ pub struct VaultEntry {
     pub dir: bool,
 }
 
-/// Note lue : texte sans BOM avec des fins de ligne `\n`, empreinte des octets bruts, et ce
-/// qu'il faut pour réécrire le fichier à l'identique (CRLF, BOM).
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NoteContent {
-    pub text: String,
-    pub hash: String,
-    pub crlf: bool,
-    pub bom: bool,
-}
-
-fn hash(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
-}
+/// Note lue (voir `textfile::TextContent`).
+pub type NoteContent = TextContent;
 
 fn is_md(name: &str) -> bool {
     name.len() > 3 && name[name.len() - 3..].eq_ignore_ascii_case(".md")
@@ -78,63 +62,22 @@ pub fn list(root: &Path) -> Result<Vec<VaultEntry>, VaultError> {
     Ok(out)
 }
 
+/// Note non UTF-8 : message propre à la vault.
 fn decode(bytes: &[u8]) -> Result<NoteContent, VaultError> {
-    let bom = bytes.starts_with(BOM);
-    let body = if bom { &bytes[BOM.len()..] } else { bytes };
-    let raw = std::str::from_utf8(body).map_err(|_| {
-        VaultError::new(
-            VaultErrorCode::NotUtf8,
-            "Cette note n'est pas en UTF-8 : ouverte en lecture seule",
-        )
-    })?;
-    let crlf = raw.contains("\r\n");
-    Ok(NoteContent {
-        text: raw.replace("\r\n", "\n"),
-        hash: hash(bytes),
-        crlf,
-        bom,
+    textfile::decode(bytes).map_err(|e| {
+        if e.code == VaultErrorCode::NotUtf8 {
+            VaultError::new(
+                VaultErrorCode::NotUtf8,
+                "Cette note n'est pas en UTF-8 : ouverte en lecture seule",
+            )
+        } else {
+            e
+        }
     })
-}
-
-fn encode(text: &str, crlf: bool, bom: bool) -> Vec<u8> {
-    let body = if crlf {
-        text.replace("\r\n", "\n").replace('\n', "\r\n")
-    } else {
-        text.to_string()
-    };
-    let mut out = Vec::with_capacity(body.len() + 3);
-    if bom {
-        out.extend_from_slice(BOM);
-    }
-    out.extend_from_slice(body.as_bytes());
-    out
 }
 
 pub fn read(root: &Path, rel: &str) -> Result<NoteContent, VaultError> {
     decode(&fs::read(resolve(root, rel)?)?)
-}
-
-/// Écrit via un fichier temporaire caché du même dossier, synchronisé puis renommé : le
-/// fichier n'est jamais à moitié écrit, et le temporaire disparaît si une étape échoue.
-fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), VaultError> {
-    let dir = path
-        .parent()
-        .ok_or_else(|| VaultError::new(VaultErrorCode::InvalidPath, "Chemin sans dossier"))?;
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let tmp = dir.join(format!(".{name}.quartz-tmp"));
-    let result = (|| -> std::io::Result<()> {
-        let mut f = fs::File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-        fs::rename(&tmp, path)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    result.map_err(VaultError::from)
 }
 
 /// Enregistre une note si elle n'a pas changé depuis sa lecture (empreinte attendue).
@@ -146,17 +89,16 @@ pub fn write(
     crlf: bool,
     bom: bool,
 ) -> Result<String, VaultError> {
-    let path = resolve(root, rel)?;
-    let current = fs::read(&path)?;
-    if hash(&current) != expected_hash {
-        return Err(VaultError::new(
-            VaultErrorCode::Conflict,
-            "Cette note a été modifiée ailleurs",
-        ));
-    }
-    let bytes = encode(text, crlf, bom);
-    atomic_write(&path, &bytes)?;
-    Ok(hash(&bytes))
+    textfile::write_path(&resolve(root, rel)?, text, Some(expected_hash), crlf, bom).map_err(|e| {
+        if e.code == VaultErrorCode::Conflict {
+            VaultError::new(
+                VaultErrorCode::Conflict,
+                "Cette note a été modifiée ailleurs",
+            )
+        } else {
+            e
+        }
+    })
 }
 
 pub fn create_note(root: &Path, rel: &str, text: &str) -> Result<NoteContent, VaultError> {

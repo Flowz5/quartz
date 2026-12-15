@@ -9,6 +9,7 @@ pub enum VaultErrorCode {
     AlreadyExists,
     Conflict,
     NotUtf8,
+    TooLarge,
     Trash,
     Io,
 }
