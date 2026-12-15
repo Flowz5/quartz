@@ -28,6 +28,8 @@ export interface ProjectsState {
   /** « reconnect » si GitHub refuse le jeton ou n'est pas connecté ; sinon message. */
   reposError: string | null;
   clones: Map<string, string[]> | null;
+  /** Date du dernier parcours du dossier de projets. */
+  scannedAt: number | null;
   /** Clonages en cours (clé : id de projet ou `fullName`). */
   busy: Record<string, "clone">;
   error: string | null;
@@ -81,6 +83,9 @@ async function projectsDir(): Promise<string | null> {
   return picked;
 }
 
+/** Un projet non cloné sur la machine ne relance le parcours qu'au plus toutes les 5 minutes. */
+const RESCAN_MS = 5 * 60_000;
+
 let unsubscribe: (() => void) | null = null;
 
 export const useProjects = create<ProjectsState>((set, get) => {
@@ -115,8 +120,10 @@ export const useProjects = create<ProjectsState>((set, get) => {
     set({ existing });
     const missing = projects.some((p) => p.repo && !existing.has(s.projectPaths[p.id] ?? ""));
     if (!missing || !s.projectsDir) return;
-    const clones = clonesByRepo(await scan(s.projectsDir));
-    set({ clones });
+    const { clones: cached, scannedAt } = get();
+    const fresh = cached && scannedAt !== null && Date.now() - scannedAt < RESCAN_MS;
+    const clones = fresh ? cached : clonesByRepo(await scan(s.projectsDir));
+    if (!fresh) set({ clones, scannedAt: Date.now() });
     const assigned = assignMissing(projects, s.projectPaths, existing, clones);
     for (const [id, path] of Object.entries(assigned)) {
       await savePath(id, path);
@@ -134,13 +141,14 @@ export const useProjects = create<ProjectsState>((set, get) => {
     repos: null,
     reposError: null,
     clones: null,
+    scannedAt: null,
     busy: {},
     error: null,
 
     resetFor(uid) {
       unsubscribe?.();
       unsubscribe = null;
-      set({ uid, projects: [], loaded: false, view: { kind: "list" }, repos: null, clones: null, error: null });
+      set({ uid, projects: [], loaded: false, view: { kind: "list" }, repos: null, clones: null, scannedAt: null, error: null });
       if (!uid) return;
       unsubscribe = fs.subscribeProjects(uid, (projects) => {
         set({ projects, loaded: true });
@@ -173,7 +181,7 @@ export const useProjects = create<ProjectsState>((set, get) => {
         const dir = (await machine()).projectsDir;
         if (!dir) return;
         try {
-          set({ clones: clonesByRepo(await scan(dir)) });
+          set({ clones: clonesByRepo(await scan(dir)), scannedAt: Date.now() });
         } catch (e) {
           console.error("Parcours du dossier de projets impossible :", e);
         }

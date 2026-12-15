@@ -73,3 +73,9 @@ test("signOut efface le jeton et l'état", async () => {
   expect(gh.signOut).toHaveBeenCalled();
   expect(useGithub.getState()).toMatchObject({ connected: false, login: null });
 });
+
+test("githubToken sans connexion préalable : pas de « Reconnecter »", async () => {
+  vi.mocked(gh.getToken).mockRejectedValue({ code: "reconnect", message: "x" });
+  await expect(githubToken()).rejects.toMatchObject({ code: "reconnect" });
+  expect(useGithub.getState()).toMatchObject({ connected: false, lost: false });
+});

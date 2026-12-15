@@ -27,7 +27,8 @@ function message(e: unknown): string | null {
   return typeof m === "string" && m ? m : String(e);
 }
 
-const lose = () => useGithub.setState({ connected: false, lost: true, login: null });
+/** Jeton refusé ou absent : « Reconnecter » seulement si GitHub était connecté. */
+const lose = () => useGithub.setState((s) => ({ connected: false, lost: s.lost || s.connected, login: null }));
 
 export const useGithub = create<GithubState>((set, get) => ({
   connected: false,

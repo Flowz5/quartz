@@ -170,3 +170,17 @@ test("openAdd : dépôts et clones chargés", async () => {
   expect(useProjects.getState().repos).toHaveLength(1);
   expect(useProjects.getState().clones?.get("f/q")).toEqual(["/home/u/q"]);
 });
+
+test("resolve : un projet non cloné ne relance pas le parcours à chaque affichage", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 15, 12));
+  useProjects.setState({ projects: [p("z", "f/z")], scannedAt: null });
+  rust({ projects_check: () => [], projects_scan: () => [] });
+  await useProjects.getState().resolve();
+  await useProjects.getState().resolve();
+  expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "projects_scan")).toHaveLength(1);
+  vi.setSystemTime(new Date(2026, 11, 15, 12, 6));
+  await useProjects.getState().resolve();
+  expect(vi.mocked(invoke).mock.calls.filter(([c]) => c === "projects_scan")).toHaveLength(2);
+  vi.useRealTimers();
+});
