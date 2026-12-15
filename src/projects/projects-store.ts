@@ -8,8 +8,9 @@ import { githubLost, githubToken } from "./github-store";
 import { assignMissing, clonesByRepo, repoFromRemote, type Project, type Repo, type ScannedRepo } from "./model";
 import { useGit } from "./git-store";
 import { useWorkspace } from "./workspace/workspace-store";
+import { useCreate } from "./create/create-store";
 
-export type ProjectsView = { kind: "list" } | { kind: "add" } | { kind: "project"; id: string };
+export type ProjectsView = { kind: "list" } | { kind: "add" } | { kind: "create" } | { kind: "project"; id: string };
 
 export interface ProjectDraft {
   path: string;
@@ -38,6 +39,10 @@ export interface ProjectsState {
   resetFor(uid: string | null): void;
   resolve(): Promise<void>;
   openAdd(): Promise<void>;
+  /** Écran « Créer un projet » (6d). */
+  openCreate(): void;
+  /** Enregistre un projet (liste + chemin local) sans changer de vue ; renvoie son id. */
+  register(draft: ProjectDraft): Promise<string>;
   back(): void;
   open(id: string): void;
   confirmAdd(draft: ProjectDraft): Promise<void>;
@@ -169,6 +174,11 @@ export const useProjects = create<ProjectsState>((set, get) => {
 
 
     async openAdd() {
+      // Une création en cours ou terminée non fermée reste à l'écran.
+      if (useCreate.getState().form) {
+        set({ view: { kind: "create" }, error: null });
+        return;
+      }
       set({ view: { kind: "add" }, reposError: null, error: null });
       const repos = (async () => {
         try {
@@ -191,16 +201,24 @@ export const useProjects = create<ProjectsState>((set, get) => {
       await Promise.all([repos, clones]);
     },
 
+    openCreate: () => set({ view: { kind: "create" }, error: null }),
     back: () => set({ view: { kind: "list" }, error: null }),
     open: (id) => set({ view: { kind: "project", id }, error: null }),
 
-    async confirmAdd(draft) {
+    async register(draft) {
       const { uid } = get();
-      if (!uid) return;
+      if (!uid) throw new Error("Connectez-vous à Quartz pour ajouter un projet");
+      const id = await fs.createProject(uid, { name: draft.name.trim(), repo: draft.repo, notesDir: draft.notesDir.trim() });
+      await savePath(id, draft.path);
+      set((s) => ({ existing: new Set([...s.existing, draft.path]) }));
+      return id;
+    },
+
+    async confirmAdd(draft) {
       try {
-        const id = await fs.createProject(uid, { name: draft.name.trim(), repo: draft.repo, notesDir: draft.notesDir.trim() });
-        await savePath(id, draft.path);
-        set((s) => ({ existing: new Set([...s.existing, draft.path]), view: { kind: "list" }, error: null }));
+        if (!get().uid) return;
+        await get().register(draft);
+        set({ view: { kind: "list" }, error: null });
       } catch (e) {
         set({ error: messageOf(e) });
       }
