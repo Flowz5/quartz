@@ -8,6 +8,7 @@ mod projects;
 mod session;
 mod settings;
 mod shortcut;
+mod textfile;
 mod tray;
 mod vault;
 
