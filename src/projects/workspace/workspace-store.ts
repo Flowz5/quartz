@@ -98,15 +98,23 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     };
   }
 
+  let pendingFor: string | null = null;
+
+  /** Écrit tout de suite l'état local en attente (changement de projet). */
+  function flush() {
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = null;
+    if (pendingFor && get().projectId === pendingFor) localStorage.setItem(storageKey(pendingFor), JSON.stringify(stored()));
+    pendingFor = null;
+  }
+
   /** Écriture différée de l'état local (onglets, brouillons, dossiers dépliés). */
   function persist() {
     const id = get().projectId;
     if (!id) return;
     if (persistTimer) clearTimeout(persistTimer);
-    persistTimer = setTimeout(() => {
-      persistTimer = null;
-      if (get().projectId === id) localStorage.setItem(storageKey(id), JSON.stringify(stored()));
-    }, PERSIST_DELAY);
+    pendingFor = id;
+    persistTimer = setTimeout(flush, PERSIST_DELAY);
   }
 
   async function listInto(dir: string) {
@@ -163,8 +171,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     ...EMPTY,
 
     async load(projectId) {
-      if (persistTimer) clearTimeout(persistTimer);
-      persistTimer = null;
+      flush();
       const saved = parseStoredWorkspace(localStorage.getItem(storageKey(projectId)));
       set({
         ...EMPTY,
@@ -181,6 +188,11 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
           const d = t.draft;
           const tab = tabOf(t.path);
           if (!d || !tab) return;
+          // Supprimé depuis : la base du brouillon permet de le recréer tel quel.
+          if (tab.state === "deleted" && !tab.file) {
+            patchTab(t.path, { file: { text: "", hash: d.baseHash, crlf: d.crlf, bom: d.bom } });
+            return;
+          }
           // Brouillon posé sur une version qui a changé depuis : conflit, rien n'est écrasé.
           if (tab.state === "ready" && tab.file && tab.file.hash !== d.baseHash) {
             patchTab(t.path, { state: "conflict", file: { ...tab.file, hash: d.baseHash, crlf: d.crlf, bom: d.bom } });
@@ -320,6 +332,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       if (get().projectId === projectId) {
         if (persistTimer) clearTimeout(persistTimer);
         persistTimer = null;
+        pendingFor = null;
         set(EMPTY);
       }
     },

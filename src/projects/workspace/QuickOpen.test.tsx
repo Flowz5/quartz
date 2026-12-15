@@ -85,3 +85,11 @@ test("indexation en cours puis liste partielle", () => {
   act(() => useWorkspace.setState({ index: { files: FILES, truncated: true }, indexing: false }));
   expect(screen.getByText("Projet trop gros : liste partielle")).toBeInTheDocument();
 });
+
+test("Échap avec le focus hors du champ : ferme Ctrl+P, reste sur le projet", () => {
+  render(<ProjectPage id="q" />);
+  open();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(useProjects.getState().view).toEqual({ kind: "project", id: "q" });
+});

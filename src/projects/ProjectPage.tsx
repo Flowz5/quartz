@@ -1,5 +1,5 @@
 import { ChevronLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BUTTON } from "../settings/ShortcutField";
 import { useMachineSettings } from "../settings/machine-store";
 import { useProjects } from "./projects-store";
@@ -21,6 +21,8 @@ export function ProjectPage({ id }: { id: string }) {
   const loaded = useWorkspace((s) => s.projectId === id);
   const activeTab = useWorkspace((s) => (s.projectId === id ? s.tabs.find((t) => t.path === s.active) : undefined));
   const [quickOpen, setQuickOpen] = useState(false);
+  const quickOpenShown = useRef(false);
+  quickOpenShown.current = quickOpen;
   const ready = found && loaded;
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function ProjectPage({ id }: { id: string }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [ready]);
 
-  // Échap hors de l'éditeur (celui-ci le traite lui-même) : ferme la confirmation, sinon revient
+  // Échap hors de l'éditeur (celui-ci le traite lui-même) : ferme Ctrl+P ou la confirmation, sinon revient
   // à la liste. En capture : passe avant le shell, Quartz n'est jamais masqué d'ici.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -48,7 +50,8 @@ export function ProjectPage({ id }: { id: string }) {
       e.preventDefault();
       e.stopPropagation();
       const ws = useWorkspace.getState();
-      if (ws.closing) ws.cancelClose();
+      if (quickOpenShown.current) setQuickOpen(false);
+      else if (ws.closing) ws.cancelClose();
       else back();
     }
     window.addEventListener("keydown", onKey, true);

@@ -173,3 +173,26 @@ test("indexFiles et forget", async () => {
   useWorkspace.getState().forget("p1");
   expect(localStorage.getItem(KEY)).toBeNull();
 });
+
+test("brouillon restauré sur un fichier supprimé : Recréer le réécrit", async () => {
+  localStorage.setItem(
+    KEY,
+    JSON.stringify({ tabs: [{ path: "a.ts", draft: { text: "mien", baseHash: "h", crlf: true, bom: false } }], active: "a.ts", expanded: [], recent: [] }),
+  );
+  vi.mocked(api.readFile).mockRejectedValueOnce({ code: "not-found", message: "x" });
+  await useWorkspace.getState().load("p1");
+  expect(tab("a.ts")).toMatchObject({ state: "deleted", draft: "mien" });
+  vi.mocked(api.statFiles).mockResolvedValueOnce([null]);
+  vi.mocked(api.writeFile).mockResolvedValueOnce("h2");
+  await useWorkspace.getState().keepMine("a.ts");
+  expect(api.writeFile).toHaveBeenCalledWith("p1", "a.ts", "mien", null, true, false);
+  expect(tab("a.ts")).toMatchObject({ state: "ready", draft: null });
+});
+
+test("changer de projet juste après une frappe : le brouillon est quand même gardé", async () => {
+  vi.useFakeTimers();
+  await opened();
+  useWorkspace.getState().edit("a.ts", "mien");
+  await useWorkspace.getState().load("p2");
+  expect(localStorage.getItem(KEY) ?? "").toContain("mien");
+});
