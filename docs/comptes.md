@@ -31,8 +31,8 @@ Dans la [console Firebase](https://console.firebase.google.com/project/quartz-9f
 
 Sur github.com : **Settings > Developer settings > OAuth Apps > New OAuth App**.
 
-1. Nom : `Quartz` ; *Homepage URL* et *Authorization callback URL* : `http://127.0.0.1` (inutilisées par la connexion par code, mais obligatoires).
-2. Après création, cocher **Enable Device Flow** et enregistrer.
+1. Nom : `Quartz` ; *Homepage URL* et *Redirect URI* : `http://127.0.0.1` (inutilisées par la connexion par code, mais obligatoires).
+2. Cocher **Enable Device Flow** ; laisser **Expire user access tokens** décoché (Quartz ne gère pas le renouvellement du jeton GitHub).
 3. Copier le **Client ID** dans `.env.local` (`QUARTZ_GITHUB_CLIENT_ID`). Aucun secret n'est nécessaire.
 
 ## 3. `.env.local`
