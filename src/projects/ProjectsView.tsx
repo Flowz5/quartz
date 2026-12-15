@@ -1,6 +1,7 @@
 import { useAuth } from "../account/auth-store";
 import { useShell } from "../app/shell-store";
 import { BUTTON } from "../settings/ShortcutField";
+import { AddProject } from "./AddProject";
 import { ProjectList } from "./ProjectList";
 import { ProjectPage } from "./ProjectPage";
 import { useProjects } from "./projects-store";
@@ -24,6 +25,6 @@ export function ProjectsView() {
     );
   }
   if (view.kind === "project") return <ProjectPage id={view.id} />;
-  if (view.kind === "add") return <section aria-label="Ajouter un projet" className="flex-1" />;
+  if (view.kind === "add") return <AddProject />;
   return <ProjectList />;
 }
