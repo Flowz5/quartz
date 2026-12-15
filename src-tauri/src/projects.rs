@@ -44,7 +44,7 @@ pub fn find_repos(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// `git` du système, sans fenêtre de console sous Windows.
-fn git() -> Command {
+pub(crate) fn git() -> Command {
     #[allow(unused_mut)]
     let mut cmd = Command::new("git");
     #[cfg(windows)]

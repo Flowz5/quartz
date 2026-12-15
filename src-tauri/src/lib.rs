@@ -5,6 +5,7 @@ mod keyring;
 mod launch;
 mod overlay;
 mod project_files;
+mod project_git;
 mod projects;
 mod session;
 mod settings;
@@ -108,6 +109,8 @@ pub fn run() {
             project_files::project_read,
             project_files::project_stat,
             project_files::project_write,
+            project_git::project_fetch,
+            project_git::project_git,
             projects::projects_check,
             projects::projects_clone,
             projects::projects_open_dir,

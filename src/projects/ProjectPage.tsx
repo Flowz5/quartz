@@ -8,8 +8,9 @@ import { FilePane } from "./workspace/FilePane";
 import { FileTree } from "./workspace/FileTree";
 import { Overview } from "./workspace/Overview";
 import { QuickOpen } from "./workspace/QuickOpen";
-import { TabBar } from "./workspace/TabBar";
-import { useWorkspace } from "./workspace/workspace-store";
+import { ProjectNotes } from "./workspace/ProjectNotes";
+import { FixedTabs, TabBar } from "./workspace/TabBar";
+import { useWorkspace, type FixedTab } from "./workspace/workspace-store";
 
 /** Vue d'un projet : explorateur, onglets (Aperçu, fichiers) et éditeur. */
 export function ProjectPage({ id }: { id: string }) {
@@ -20,7 +21,10 @@ export function ProjectPage({ id }: { id: string }) {
   const found = path !== null && existing.has(path);
   const loaded = useWorkspace((s) => s.projectId === id);
   const activeTab = useWorkspace((s) => (s.projectId === id ? s.tabs.find((t) => t.path === s.active) : undefined));
+  const fixed = useWorkspace((s) => s.fixed);
   const [quickOpen, setQuickOpen] = useState(false);
+  // Dossier introuvable : pas d'espace de travail, onglet fixe local.
+  const [localTab, setLocalTab] = useState<FixedTab>("overview");
   const quickOpenShown = useRef(false);
   quickOpenShown.current = quickOpen;
   const ready = found && loaded;
@@ -46,7 +50,7 @@ export function ProjectPage({ id }: { id: string }) {
   // à la liste. En capture : passe avant le shell, Quartz n'est jamais masqué d'ici.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape" || (e.target as Element | null)?.closest?.(".cm-editor, [role=combobox]")) return;
+      if (e.key !== "Escape" || (e.target as Element | null)?.closest?.(".cm-editor, [data-own-escape]")) return;
       e.preventDefault();
       e.stopPropagation();
       const ws = useWorkspace.getState();
@@ -86,11 +90,22 @@ export function ProjectPage({ id }: { id: string }) {
           <FileTree />
           <div className="flex min-w-0 flex-1 flex-col">
             <TabBar />
-            {activeTab ? <FilePane key={activeTab.path} projectId={id} tab={activeTab} onEscape={back} /> : <Overview project={project} path={path} />}
+            {activeTab ? (
+              <FilePane key={activeTab.path} projectId={id} tab={activeTab} onEscape={back} />
+            ) : fixed === "notes" ? (
+              <ProjectNotes project={project} />
+            ) : (
+              <Overview project={project} path={path} />
+            )}
           </div>
         </div>
       ) : (
-        <Overview project={project} path={found ? path : null} />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div role="tablist" className="flex shrink-0 border-b border-q-border">
+            <FixedTabs selected={localTab} onSelect={setLocalTab} />
+          </div>
+          {localTab === "notes" ? <ProjectNotes project={project} /> : <Overview project={project} path={found ? path : null} />}
+        </div>
       )}
     </section>
   );

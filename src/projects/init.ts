@@ -1,6 +1,7 @@
 import { useAuth } from "../account/auth-store";
 import { onOverlayShown } from "../app/overlay";
 import { useProjects } from "./projects-store";
+import { useGit } from "./git-store";
 import { useWorkspace } from "./workspace/workspace-store";
 
 /** Branche les projets sur le compte et l'overlay. À appeler une fois au démarrage ;
@@ -28,6 +29,13 @@ export function initProjects(): () => void {
     if (view.kind === "project" && ws.projectId === view.id) {
       void ws.recheck();
       void ws.refreshDirs();
+    }
+    // Branche, modifications et PR ont pu bouger (commit dans un terminal, push, revue).
+    const git = useGit.getState();
+    if (view.kind === "project" && git.projectId === view.id) {
+      void git.refresh();
+      void git.fetchRemote(false);
+      void git.loadPulls();
     }
   }
   void onOverlayShown(onShown).then((fn) => (disposed ? fn() : cleanups.push(fn)));

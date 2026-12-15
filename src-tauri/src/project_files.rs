@@ -111,7 +111,7 @@ pub fn list_files(root: &Path, limit: usize) -> (Vec<String>, bool) {
     (out, false)
 }
 
-fn root(app: &AppHandle, id: &str) -> Result<PathBuf, VaultError> {
+pub(crate) fn root(app: &AppHandle, id: &str) -> Result<PathBuf, VaultError> {
     settings::current(app)
         .project_paths
         .get(id)

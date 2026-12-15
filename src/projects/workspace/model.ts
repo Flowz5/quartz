@@ -81,3 +81,27 @@ export function isBinaryError(e: unknown): boolean {
   const code = (e as { code?: unknown } | null)?.code;
   return code === "not-utf8" || code === "too-large";
 }
+
+/** Notes Markdown sous le dossier de notes du projet (récursif), triées par chemin. */
+export function notesOf(entries: { path: string; dir: boolean }[], notesDir: string): string[] {
+  const prefix = `${notesDir.replace(/\/+$/, "")}/`;
+  return entries
+    .filter((e) => !e.dir && e.path.startsWith(prefix) && e.path.toLowerCase().endsWith(".md"))
+    .map((e) => e.path)
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/** Dossiers (ancêtres) qui contiennent au moins un fichier avec un état Git. */
+export function dirsWithChanges(changes: Record<string, unknown>): Set<string> {
+  const dirs = new Set<string>();
+  for (const path of Object.keys(changes)) {
+    let i = path.lastIndexOf("/");
+    while (i > 0) {
+      const dir = path.slice(0, i);
+      if (dirs.has(dir)) break;
+      dirs.add(dir);
+      i = dir.lastIndexOf("/");
+    }
+  }
+  return dirs;
+}

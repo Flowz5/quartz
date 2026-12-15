@@ -6,6 +6,7 @@ import * as fs from "./firestore";
 import { fetchRepos } from "./github";
 import { githubLost, githubToken } from "./github-store";
 import { assignMissing, clonesByRepo, repoFromRemote, type Project, type Repo, type ScannedRepo } from "./model";
+import { useGit } from "./git-store";
 import { useWorkspace } from "./workspace/workspace-store";
 
 export type ProjectsView = { kind: "list" } | { kind: "add" } | { kind: "project"; id: string };
@@ -258,6 +259,7 @@ export const useProjects = create<ProjectsState>((set, get) => {
         await fs.deleteProject(uid, id);
         await savePath(id, null);
         useWorkspace.getState().forget(id);
+        if (useGit.getState().projectId === id) useGit.getState().reset();
         set((s) => ({ view: s.view.kind === "project" && s.view.id === id ? { kind: "list" } : s.view }));
       } catch (e) {
         set({ error: messageOf(e) });

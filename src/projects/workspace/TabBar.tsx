@@ -1,24 +1,37 @@
 import { X } from "lucide-react";
 import { BUTTON } from "../../settings/ShortcutField";
 import { tabLabels } from "./model";
-import { useWorkspace } from "./workspace-store";
+import { useWorkspace, type FixedTab } from "./workspace-store";
 
 const TAB = "group flex items-center gap-1.5 border-r border-q-border px-3 py-1.5 text-[13px]";
+const tone = (on: boolean) => (on ? "bg-q-surface-2 text-q-text" : "text-q-text-2 hover:text-q-text");
+
+/** Onglets fixes « Aperçu » et « Notes ». `selected` null : un fichier est actif. */
+export function FixedTabs({ selected, onSelect }: { selected: FixedTab | null; onSelect(tab: FixedTab): void }) {
+  return (
+    <>
+      <button type="button" role="tab" aria-label="Aperçu" aria-selected={selected === "overview"} className={`${TAB} ${tone(selected === "overview")}`} onClick={() => onSelect("overview")}>
+        Aperçu
+      </button>
+      <button type="button" role="tab" aria-label="Notes" aria-selected={selected === "notes"} className={`${TAB} ${tone(selected === "notes")}`} onClick={() => onSelect("notes")}>
+        Notes
+      </button>
+    </>
+  );
+}
 
 export function TabBar() {
   const tabs = useWorkspace((s) => s.tabs);
   const active = useWorkspace((s) => s.active);
   const closing = useWorkspace((s) => s.closing);
-  const { activate, requestClose, close, cancelClose } = useWorkspace.getState();
+  const fixed = useWorkspace((s) => s.fixed);
+  const { activate, showNotes, requestClose, close, cancelClose } = useWorkspace.getState();
   const labels = tabLabels(tabs.map((t) => t.path));
-  const tone = (on: boolean) => (on ? "bg-q-surface-2 text-q-text" : "text-q-text-2 hover:text-q-text");
 
   return (
     <>
       <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-q-border">
-        <button type="button" role="tab" aria-label="Aperçu" aria-selected={active === null} className={`${TAB} ${tone(active === null)}`} onClick={() => void activate(null)}>
-          Aperçu
-        </button>
+        <FixedTabs selected={active === null ? fixed : null} onSelect={(t) => (t === "notes" ? showNotes() : void activate(null))} />
         {tabs.map((t) => {
           const label = labels[t.path];
           const on = active === t.path;

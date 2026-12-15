@@ -240,7 +240,7 @@ Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. 
 6. **Projets**, en quatre temps :
    - **6a. Connexion GitHub, ajout, liste** ([`etape-6a-projets.md`](etape-6a-projets.md), design : [`projets.md`](projets.md)) : connexion par code, ajout depuis la liste des dépôts GitHub (clone retrouvé ou cloné) ou depuis un dossier, liste synchronisée avec chemin par machine.
    - **6b. Explorateur et éditeur de code** ([`etape-6b-projets.md`](etape-6b-projets.md), design : [`projets-editeur.md`](projets-editeur.md)) : explorateur qui respecte `.gitignore`, onglets, éditeur CodeMirror (coloration chargée à la demande), `Ctrl+S` avec contrôle des conflits, brouillons gardés, `Ctrl+P`.
-   - **6c. Aperçu Git/GitHub et notes liées.**
+   - **6c. Aperçu Git/GitHub et notes liées** ([`etape-6c-projets.md`](etape-6c-projets.md), design : [`projets-git.md`](projets-git.md)) : branche, avance et retard (`git fetch` espacé de 5 min), pull requests et leurs vérifications, branches, derniers commits, état Git des fichiers dans l'explorateur, onglet Notes (notes du dossier du projet, ouvertes dans la section Notes).
    - **6d. Création de zéro.**
 7. **Navigateur** : spike webview, clé API de recherche, recherche au style Quartz, favoris, CSS par site.
 8. **Finitions et packaging** : `.AppImage`, `.deb`, `.rpm`, `.msi`.
