@@ -81,3 +81,12 @@ export function isBinaryError(e: unknown): boolean {
   const code = (e as { code?: unknown } | null)?.code;
   return code === "not-utf8" || code === "too-large";
 }
+
+/** Notes Markdown sous le dossier de notes du projet (récursif), triées par chemin. */
+export function notesOf(entries: { path: string; dir: boolean }[], notesDir: string): string[] {
+  const prefix = `${notesDir.replace(/\/+$/, "")}/`;
+  return entries
+    .filter((e) => !e.dir && e.path.startsWith(prefix) && e.path.toLowerCase().endsWith(".md"))
+    .map((e) => e.path)
+    .sort((a, b) => a.localeCompare(b));
+}

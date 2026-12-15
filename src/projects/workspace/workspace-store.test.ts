@@ -196,3 +196,13 @@ test("changer de projet juste après une frappe : le brouillon est quand même g
   await useWorkspace.getState().load("p2");
   expect(localStorage.getItem(KEY) ?? "").toContain("mien");
 });
+
+test("onglets fixes : showNotes, activate(null) revient à l'Aperçu", async () => {
+  await opened();
+  useWorkspace.getState().showNotes();
+  expect(useWorkspace.getState()).toMatchObject({ active: null, fixed: "notes" });
+  await useWorkspace.getState().activate("a.ts");
+  expect(useWorkspace.getState()).toMatchObject({ active: "a.ts", fixed: "notes" });
+  await useWorkspace.getState().activate(null);
+  expect(useWorkspace.getState()).toMatchObject({ active: null, fixed: "overview" });
+});

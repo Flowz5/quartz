@@ -74,6 +74,7 @@ export function QuickOpen({ onClose }: { onClose(): void }) {
           <input
             ref={input}
             role="combobox"
+            data-own-escape
             aria-expanded="true"
             aria-controls="quick-open-list"
             aria-label="Ouvrir un fichier…"

@@ -106,6 +106,7 @@ test("onglets : Aperçu d'abord, noms ambigus, point si modifié", () => {
   render(<ProjectPage id="q" />);
   expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-label"))).toEqual([
     "Aperçu",
+    "Notes",
     "src/index.ts",
     "lib/index.ts, modifié",
     "App.tsx",
@@ -202,4 +203,22 @@ test("projet ouvert : chargement de l'espace de travail s'il change", () => {
   useWorkspace.setState({ projectId: "autre" });
   render(<ProjectPage id="q" />);
   expect(actions.load).toHaveBeenCalledWith("q");
+});
+
+test("onglet Notes : showNotes, puis liste des notes du projet", async () => {
+  const showNotes = vi.fn(() => useWorkspace.setState({ active: null, fixed: "notes" }));
+  useWorkspace.setState({ showNotes, fixed: "overview" });
+  render(<ProjectPage id="q" />);
+  await userEvent.click(screen.getByRole("tab", { name: "Notes" }));
+  expect(showNotes).toHaveBeenCalled();
+  expect(screen.getByRole("tab", { name: "Notes" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("button", { name: "Nouvelle note" })).toBeInTheDocument();
+});
+
+test("dossier introuvable : Aperçu et Notes quand même", async () => {
+  useProjects.setState({ existing: new Set() });
+  render(<ProjectPage id="q" />);
+  expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-label"))).toEqual(["Aperçu", "Notes"]);
+  await userEvent.click(screen.getByRole("tab", { name: "Notes" }));
+  expect(screen.getByRole("button", { name: "Nouvelle note" })).toBeInTheDocument();
 });

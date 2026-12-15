@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isBinaryError, parseStoredWorkspace, pushRecent, searchFiles, tabLabels } from "./model";
+import { isBinaryError, notesOf, parseStoredWorkspace, pushRecent, searchFiles, tabLabels } from "./model";
 
 test("noms d'onglets ambigus", () => {
   expect(tabLabels(["src/index.ts", "lib/index.ts", "src/App.tsx"])).toEqual({
@@ -52,4 +52,15 @@ test("isBinaryError", () => {
   expect(isBinaryError({ code: "too-large" })).toBe(true);
   expect(isBinaryError({ code: "conflict" })).toBe(false);
   expect(isBinaryError("x")).toBe(false);
+});
+
+test("notesOf : notes du dossier, récursif, sans voisin au préfixe commun", () => {
+  const e = (path: string, dir = false) => ({ path, dir });
+  expect(
+    notesOf(
+      [e("Projets/quartz", true), e("Projets/quartz/sous/b.MD"), e("Projets/quartz/a.md"), e("Projets/quartz/img.png"), e("Projets/quartz-bis/c.md"), e("Projets/quartz/sous", true)],
+      "Projets/quartz",
+    ),
+  ).toEqual(["Projets/quartz/a.md", "Projets/quartz/sous/b.MD"]);
+  expect(notesOf([e("Projets/q/a.md")], "Projets/q/")).toEqual(["Projets/q/a.md"]);
 });

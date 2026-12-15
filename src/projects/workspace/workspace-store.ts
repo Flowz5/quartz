@@ -24,11 +24,15 @@ export interface Tab {
   saved: boolean;
 }
 
+export type FixedTab = "overview" | "notes";
+
 export interface WorkspaceState {
   projectId: string | null;
   tabs: Tab[];
-  /** Onglet actif ; null = Aperçu. */
+  /** Onglet de fichier actif ; null = un onglet fixe (`fixed`). */
   active: string | null;
+  /** Onglet fixe montré quand aucun fichier n'est actif. */
+  fixed: FixedTab;
   expanded: string[];
   /** Contenu des dossiers listés (`""` = racine). */
   dirs: Record<string, DirEntry[] | "error">;
@@ -42,6 +46,7 @@ export interface WorkspaceState {
   refreshDirs(): Promise<void>;
   openFile(path: string): Promise<void>;
   activate(path: string | null): Promise<void>;
+  showNotes(): void;
   edit(path: string, text: string): void;
   save(path: string): Promise<void>;
   requestClose(path: string): void;
@@ -69,6 +74,7 @@ const EMPTY = {
   projectId: null,
   tabs: [] as Tab[],
   active: null,
+  fixed: "overview" as FixedTab,
   expanded: [] as string[],
   dirs: {} as Record<string, DirEntry[] | "error">,
   index: null,
@@ -231,9 +237,14 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     },
 
     async activate(path) {
-      set({ active: path });
+      set(path === null ? { active: null, fixed: "overview" } : { active: path });
       persist();
       if (path) await get().recheck([path]);
+    },
+
+    showNotes() {
+      set({ active: null, fixed: "notes" });
+      persist();
     },
 
     edit(path, text) {
