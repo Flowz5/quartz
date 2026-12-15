@@ -1,5 +1,6 @@
 mod google;
 mod hyprland;
+mod keyring;
 mod launch;
 mod overlay;
 mod session;
