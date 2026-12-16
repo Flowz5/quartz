@@ -1,3 +1,4 @@
+mod browser;
 mod github;
 mod google;
 mod hyprland;
@@ -51,6 +52,8 @@ pub fn run() {
             app.manage(google::commands::GoogleState::default());
             app.manage(github::commands::GithubState::default());
             app.manage(vault::watch::VaultWatch::default());
+            #[cfg(target_os = "linux")]
+            app.manage(browser::BrowserState::default());
             settings::init_autostart(app.handle(), first_run);
             tray::create(app.handle())?;
             let wanted = shortcut::effective_shortcut(
@@ -107,6 +110,17 @@ pub fn run() {
             settings::set_paths,
             settings::set_project_path,
             settings::suppress_blur,
+            browser::browser_supported,
+            #[cfg(target_os = "linux")]
+            browser::browser_show,
+            #[cfg(target_os = "linux")]
+            browser::browser_hide,
+            #[cfg(target_os = "linux")]
+            browser::browser_navigate,
+            #[cfg(target_os = "linux")]
+            browser::browser_reload,
+            #[cfg(target_os = "linux")]
+            browser::browser_focus,
             update::update_info,
             update::update_latest,
             project_create::create_dir,

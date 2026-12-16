@@ -19,7 +19,7 @@ dotenvy = "0.15.7"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon", "linux-ksni"] }
+tauri = { version = "2", features = ["tray-icon", "linux-ksni", "unstable"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-single-instance = "2"
@@ -45,6 +45,9 @@ windows-native-keyring-store = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
+# Navigateur : signaux et réglages WebKit (versions tirées par Tauri).
+webkit2gtk = "=3.1.0"
+gtk = "=0.19.0"
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-updater = "2.14.1"
