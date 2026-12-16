@@ -72,11 +72,15 @@ export const useBrowser = create<BrowserState>((set, get) => {
     },
 
     async back() {
-      if (get().page.canBack) await api.back().catch(log("précédent"));
+      if (!get().page.canBack) return;
+      set({ crashed: false });
+      await api.back().catch(log("précédent"));
     },
 
     async forward() {
-      if (get().page.canForward) await api.forward().catch(log("suivant"));
+      if (!get().page.canForward) return;
+      set({ crashed: false });
+      await api.forward().catch(log("suivant"));
     },
 
     async reload() {

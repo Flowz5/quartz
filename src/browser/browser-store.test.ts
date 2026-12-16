@@ -121,3 +121,13 @@ test("recherche explicite, même pour un texte qui ressemble à une adresse", as
   await useBrowser.getState().searchWeb("doc.rust-lang.org");
   expect(api.navigate).toHaveBeenCalledWith(searchUrl("doc.rust-lang.org"));
 });
+
+test("précédent après un plantage : le message disparaît", async () => {
+  useBrowser.getState().setPage({ url: "https://a/", title: null, canBack: true, canForward: true });
+  useBrowser.getState().setCrashed();
+  await useBrowser.getState().back();
+  expect(useBrowser.getState().crashed).toBe(false);
+  useBrowser.getState().setCrashed();
+  await useBrowser.getState().forward();
+  expect(useBrowser.getState().crashed).toBe(false);
+});
