@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { usePalette } from "../palette/palette-store";
 import * as api from "./api";
 import { BrowserView } from "./BrowserView";
+import { useBookmarks } from "./bookmarks-store";
 import { useBrowser } from "./browser-store";
 
 vi.mock("./api", () => ({
@@ -15,6 +16,7 @@ vi.mock("./api", () => ({
   focusPage: vi.fn(() => Promise.resolve()),
   onBrowserEvent: vi.fn(() => Promise.resolve(() => {})),
 }));
+vi.mock("./bookmarks-firestore", () => ({}));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(() => Promise.resolve()) }));
 
 let resize: (w: number, h: number) => void = () => {};
@@ -39,6 +41,72 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   useBrowser.setState({ ...INITIAL, supported: true, open, reload }, true);
   usePalette.setState({ flash: null });
+  useBookmarks.setState({ uid: "u1", bookmarks: [], add, rename, remove });
+});
+
+const add = vi.fn((_url: string, _title: string): string | null => "b1");
+const rename = vi.fn((_id: string, _title: string) => {});
+const remove = vi.fn((_id: string) => {});
+const PAGE = { url: "https://a/", title: "Page A", canBack: true, canForward: false };
+
+test("Accueil : page masquée, accueil affiché ; précédent actif, étoile cachée", async () => {
+  localStorage.setItem("quartz.browser.last", "https://a/");
+  useBrowser.setState({ created: true, page: PAGE });
+  render(<BrowserView />);
+  act(() => resize(800, 500));
+  await userEvent.click(screen.getByRole("button", { name: "Accueil" }));
+  expect(api.hide).toHaveBeenCalled();
+  expect(screen.getByRole("textbox", { name: "Rechercher ou saisir une adresse" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Précédent" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Suivant" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Ajouter aux favoris" })).toBeNull();
+  expect(screen.getByRole("textbox", { name: "Adresse" })).toHaveValue("");
+});
+
+test("étoile sans compte : message de connexion", async () => {
+  useBookmarks.setState({ uid: null });
+  useBrowser.setState({ created: true, page: PAGE });
+  render(<BrowserView />);
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter aux favoris" }));
+  expect(add).not.toHaveBeenCalled();
+  expect(usePalette.getState().flash).toBe("Connectez-vous pour enregistrer des favoris");
+});
+
+test("étoile : ajout puis titre modifiable dans la barre", async () => {
+  useBrowser.setState({ created: true, page: PAGE });
+  render(<BrowserView />);
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter aux favoris" }));
+  expect(add).toHaveBeenCalledWith("https://a/", "Page A");
+  const field = screen.getByRole("textbox", { name: "Titre" });
+  expect(field).toHaveValue("Page A");
+  await userEvent.clear(field);
+  await userEvent.type(field, "Mon titre{Enter}");
+  expect(rename).toHaveBeenCalledWith("b1", "Mon titre");
+  expect(screen.getByRole("textbox", { name: "Adresse" })).toBeInTheDocument();
+});
+
+test("titre vidé puis Entrée : l'ancien titre est gardé", async () => {
+  useBrowser.setState({ created: true, page: PAGE });
+  render(<BrowserView />);
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter aux favoris" }));
+  await userEvent.clear(screen.getByRole("textbox", { name: "Titre" }));
+  await userEvent.keyboard("{Enter}");
+  expect(rename).not.toHaveBeenCalled();
+});
+
+test("page déjà favorite : étoile pleine, clic → retrait et indication", async () => {
+  useBookmarks.setState({ bookmarks: [{ id: "b9", title: "A", url: "https://a", createdAt: 1 }] });
+  useBrowser.setState({ created: true, page: PAGE });
+  render(<BrowserView />);
+  await userEvent.click(screen.getByRole("button", { name: "Retirer des favoris" }));
+  expect(remove).toHaveBeenCalledWith("b9");
+  expect(usePalette.getState().flash).toBe("Retiré des favoris");
+});
+
+test("sans page intégrée : pas d'étoile", () => {
+  useBrowser.setState({ supported: false, created: true, page: PAGE });
+  render(<BrowserView />);
+  expect(screen.queryByRole("button", { name: "Ajouter aux favoris" })).toBeNull();
 });
 
 test("Entrée dans l'adresse ouvre la saisie", async () => {
@@ -54,7 +122,7 @@ test("aucun état reçu : précédent et suivant désactivés", () => {
 });
 
 test("état de la page : adresse affichée, boutons selon l'historique de la page", () => {
-  useBrowser.setState({ page: { url: "https://a/", title: "A", canBack: true, canForward: false } });
+  useBrowser.setState({ created: true, page: { url: "https://a/", title: "A", canBack: true, canForward: false } });
   render(<BrowserView />);
   expect(screen.getByRole("textbox", { name: "Adresse" })).toHaveValue("https://a/");
   expect(screen.getByRole("button", { name: "Précédent" })).toBeEnabled();
@@ -62,7 +130,7 @@ test("état de la page : adresse affichée, boutons selon l'historique de la pag
 });
 
 test("saisie en cours : un changement d'adresse de la page ne l'écrase pas", async () => {
-  useBrowser.setState({ page: { url: "https://a/", title: null, canBack: false, canForward: false } });
+  useBrowser.setState({ created: true, page: { url: "https://a/", title: null, canBack: false, canForward: false } });
   render(<BrowserView />);
   const field = screen.getByRole("textbox", { name: "Adresse" });
   await userEvent.clear(field);

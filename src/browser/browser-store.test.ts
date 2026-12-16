@@ -150,3 +150,15 @@ test("favoris suivis pour le compte connecté", () => {
   expect(useBookmarks.getState().uid).toBeNull();
   stop();
 });
+
+test("accueil : affiché, quitté par précédent sans toucher l'historique de la page, ou par une ouverture", async () => {
+  useBrowser.getState().setPage({ url: "https://a/", title: null, canBack: true, canForward: false });
+  useBrowser.getState().goHome();
+  expect(useBrowser.getState().home).toBe(true);
+  await useBrowser.getState().back();
+  expect(useBrowser.getState().home).toBe(false);
+  expect(api.back).not.toHaveBeenCalled();
+  useBrowser.getState().goHome();
+  await useBrowser.getState().open("x.fr");
+  expect(useBrowser.getState().home).toBe(false);
+});

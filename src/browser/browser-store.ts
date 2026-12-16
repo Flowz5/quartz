@@ -12,6 +12,8 @@ interface BrowserState {
   page: PageState;
   /** Une page est en cours de chargement. */
   loading: boolean;
+  /** Accueil (favoris) affiché par-dessus : la page native est masquée. */
+  home: boolean;
   /** Média coupé pour la session après un plantage. */
   mediaOff: boolean;
   /** La page a planté (média déjà coupé). */
@@ -29,6 +31,8 @@ interface BrowserState {
   forward(): Promise<void>;
   reload(): Promise<void>;
   external(): Promise<void>;
+  /** Affiche l'accueil ; « Précédent » ou une ouverture le quittent. */
+  goHome(): void;
   setPage(page: PageState): void;
   /** Début ou fin de chargement ; à la fin, l'adresse devient la dernière page. */
   setLoading(loading: boolean, url: string): void;
@@ -41,6 +45,7 @@ const log = (what: string) => (e: unknown) => console.error(`Navigateur, ${what}
 
 export const useBrowser = create<BrowserState>((set, get) => {
   async function go(url: string) {
+    set({ home: false });
     if (get().supported === false) {
       await openUrl(url).catch(log("ouverture"));
       return;
@@ -55,6 +60,7 @@ export const useBrowser = create<BrowserState>((set, get) => {
     supported: null,
     page: EMPTY_PAGE,
     loading: false,
+    home: false,
     mediaOff: false,
     crashed: false,
     addressFocus: 0,
@@ -72,6 +78,11 @@ export const useBrowser = create<BrowserState>((set, get) => {
     },
 
     async back() {
+      // Sur l'accueil : retour à la page qu'on regardait, sans toucher à son historique.
+      if (get().home) {
+        if (get().created) set({ home: false });
+        return;
+      }
       if (!get().page.canBack) return;
       set({ crashed: false });
       await api.back().catch(log("précédent"));
@@ -92,6 +103,8 @@ export const useBrowser = create<BrowserState>((set, get) => {
       const { url } = get().page;
       if (url) await openUrl(url).catch(log("ouverture"));
     },
+
+    goHome: () => set({ home: true }),
 
     setPage: (page) => set({ page }),
 
