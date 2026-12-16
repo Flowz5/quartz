@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePalette } from "../palette/palette-store";
 import * as api from "./api";
 import { LAST_KEY, useBrowser } from "./browser-store";
-import { canGo, current } from "./model";
 
 const PRASIOLITE = "#8FCBA6";
 const ICON_BUTTON =
@@ -14,11 +13,10 @@ const MEDIA_OFF =
 /** Section Navigateur : barre au style Quartz, page web native posée sur la zone mesurée
  *  (Linux), bande d'état en bas. Sans page intégrée, la barre ouvre le navigateur système. */
 export function BrowserView() {
-  const { supported, history, mediaOff, crashed, addressFocus, created, pending } = useBrowser();
+  const { supported, page, loading, mediaOff, crashed, addressFocus, created, pending } = useBrowser();
   const { open, back, forward, reload, external } = useBrowser.getState();
   const flash = usePalette((s) => s.flash);
-  const entry = current(history);
-  const url = entry?.kind === "page" ? entry.url : "";
+  const url = page.url;
 
   const [text, setText] = useState(url);
   const [editing, setEditing] = useState(false);
@@ -80,10 +78,10 @@ export function BrowserView() {
   return (
     <section className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 border-b border-q-border px-3 py-2">
-        <button type="button" aria-label="Précédent" className={ICON_BUTTON} disabled={!canGo(history, -1)} onClick={() => void back()}>
+        <button type="button" aria-label="Précédent" className={ICON_BUTTON} disabled={!page.canBack} onClick={() => void back()}>
           <ArrowLeft size={16} strokeWidth={1.75} />
         </button>
-        <button type="button" aria-label="Suivant" className={ICON_BUTTON} disabled={!canGo(history, 1)} onClick={() => void forward()}>
+        <button type="button" aria-label="Suivant" className={ICON_BUTTON} disabled={!page.canForward} onClick={() => void forward()}>
           <ArrowRight size={16} strokeWidth={1.75} />
         </button>
         <button type="button" aria-label="Recharger" className={ICON_BUTTON} disabled={!created} onClick={() => void reload()}>
@@ -111,7 +109,7 @@ export function BrowserView() {
         </button>
       </div>
       <div className="h-0.5 shrink-0">
-        {history.loading && <div className="h-full w-full animate-pulse" style={{ background: PRASIOLITE }} />}
+        {loading && <div className="h-full w-full animate-pulse" style={{ background: PRASIOLITE }} />}
       </div>
 
       <div ref={area} className="relative min-h-0 flex-1">

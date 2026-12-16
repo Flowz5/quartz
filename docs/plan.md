@@ -175,7 +175,7 @@ Interface **en français**. Thème clair : plus tard.
 ### 5.8 Navigateur
 
 - **Webview intégrée** dans la zone de contenu ; barre d'adresse, précédent, suivant et recharger au style Quartz.
-- **Recherche** : Quartz interroge une **API de recherche** (Brave Search API par défaut, avec la clé de l'utilisateur dans les paramètres) et **affiche lui-même les résultats** en cartes au style Quartz. `Entrée` ouvre dans Quartz, `Ctrl+Entrée` dans le navigateur système.
+- **Recherche** : un texte qui n'est pas une adresse ouvre la page de résultats **DuckDuckGo** dans le navigateur intégré. *(Révisé le 2026-12-16 : une API de recherche (Brave) avec résultats au style Quartz était prévue, abandonnée car payante.)*
 - **Favoris** (ENT, docs fréquentes), accessibles aussi depuis la palette.
 - **Sessions conservées** d'un lancement à l'autre (cookies persistants).
 - **CSS injecté par site**, en option (par exemple un thème sombre pour l'ENT) : réglage avancé.
@@ -217,7 +217,7 @@ Interface **en français**. Thème clair : plus tard.
 | WebKitGTK (Linux) : écran blanc possible avec NVIDIA | Variable `WEBKIT_DISABLE_DMABUF_RENDERER=1` documentée, et appliquée automatiquement si nécessaire. |
 | Masquage au clic ailleurs : comportement de focus variable selon les compositeurs | Option désactivable dans les paramètres. |
 | Indexation de gros projets pour la recherche de fichiers | Indexation côté Rust (crate `ignore`), en arrière-plan, mise à jour par surveillance des fichiers. |
-| Quotas API (Brave, Google) | Cache et debounce ; message clair si la clé manque ou si le quota est atteint. |
+| Quotas API (Google) | Cache et debounce ; message clair si la clé manque ou si le quota est atteint. |
 
 ## 7. Laissé à l'implémenteur
 
@@ -242,5 +242,5 @@ Chaque étape a son plan d'implémentation détaillé dans `docs/etape-N-*.md`. 
    - **6b. Explorateur et éditeur de code** ([`etape-6b-projets.md`](etape-6b-projets.md), design : [`projets-editeur.md`](projets-editeur.md)) : explorateur qui respecte `.gitignore`, onglets, éditeur CodeMirror (coloration chargée à la demande), `Ctrl+S` avec contrôle des conflits, brouillons gardés, `Ctrl+P`.
    - **6c. Aperçu Git/GitHub et notes liées** ([`etape-6c-projets.md`](etape-6c-projets.md), design : [`projets-git.md`](projets-git.md)) : branche, avance et retard (`git fetch` espacé de 5 min), pull requests et leurs vérifications, branches, derniers commits, état Git des fichiers dans l'explorateur, onglet Notes (notes du dossier du projet, ouvertes dans la section Notes).
    - **6d. Création de zéro** ([`etape-6d-projets.md`](etape-6d-projets.md), design : [`projets-creation.md`](projets-creation.md)) : formulaire (nom, description, visibilité, modèle de `.gitignore`, dossier de notes), six étapes affichées (dossier, Git local, dépôt GitHub, `main` et `develop` poussées, notes, liste), arrêt sur l'étape fautive et « Réessayer ».
-7. **Navigateur** ([`navigateur.md`](navigateur.md)) : découpée en **7a** page intégrée, navigation, sessions ([`etape-7a-navigateur.md`](etape-7a-navigateur.md)) ; **7b** recherche au style Quartz (Brave, repli DuckDuckGo) ; **7c** favoris + palette ; **7d** CSS par site. Page intégrée sous Linux seulement ; Windows ouvre le navigateur système.
+7. **Navigateur** ([`navigateur.md`](navigateur.md)) : découpée en **7a** page intégrée, navigation, sessions ([`etape-7a-navigateur.md`](etape-7a-navigateur.md)) ; **7b** historique fidèle à la page ([`etape-7b-historique.md`](etape-7b-historique.md) ; recherche Brave abandonnée : payante ; la recherche reste DuckDuckGo) ; **7c** favoris + palette ; **7d** CSS par site. Page intégrée sous Linux seulement ; Windows ouvre le navigateur système.
 8. **Finitions et packaging** : découpée en **8a Distribution** ([`distribution.md`](distribution.md), plan [`etape-8a-distribution.md`](etape-8a-distribution.md) ; installation : [`installation.md`](installation.md), publication : [`publier.md`](publier.md)) : paquets `.deb`, `.rpm`, `.AppImage`, `.exe`, `.msi` et AUR construits par GitHub Actions, mises à jour intégrées ; puis **8b Finitions** (petits défauts reportés).

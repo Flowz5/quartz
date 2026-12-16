@@ -121,6 +121,10 @@ pub fn run() {
             browser::browser_reload,
             #[cfg(target_os = "linux")]
             browser::browser_focus,
+            #[cfg(target_os = "linux")]
+            browser::browser_back,
+            #[cfg(target_os = "linux")]
+            browser::browser_forward,
             update::update_info,
             update::update_latest,
             project_create::create_dir,

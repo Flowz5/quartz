@@ -3,6 +3,7 @@ import { useShell } from "../app/shell-store";
 import { usePalette } from "../palette/palette-store";
 import * as api from "./api";
 import { useBrowser } from "./browser-store";
+import type { PageState } from "./model";
 
 /** Branche la page intégrée sur l'interface. À appeler une fois au démarrage ; renvoie la
  *  fonction qui défait tout (tests). */
@@ -18,13 +19,8 @@ export function initBrowser(): () => void {
     () => useBrowser.setState({ supported: false }),
   );
 
-  on<{ loading: boolean; url: string }>("loading", ({ loading, url }) =>
-    browser().apply(loading ? { type: "started", url } : { type: "finished", url }),
-  );
-  on<{ url: string; provisional: boolean }>("url", ({ url, provisional }) =>
-    browser().apply({ type: "url", url, provisional }),
-  );
-  on<string>("title", (title) => browser().apply({ type: "title", title }));
+  on<{ loading: boolean; url: string }>("loading", ({ loading, url }) => browser().setLoading(loading, url));
+  on<PageState>("history", (page) => browser().setPage(page));
   on<null>("media-off", () => browser().setMediaOff());
   on<null>("crashed", () => browser().setCrashed());
   on<{ name: string; ok: boolean }>("download", ({ name, ok }) =>

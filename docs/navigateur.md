@@ -1,11 +1,11 @@
 # Étape 7 — Navigateur : design
 
 > Date : 2026-12-16 · Statut : validé le 2026-12-16 · Plan 7a : [`etape-7a-navigateur.md`](etape-7a-navigateur.md)
-> Spec générale : [`plan.md`](plan.md), §5.8 et risque « Webview intégrée » (§7). Découpage accepté par l'utilisateur : **7a** page intégrée, navigation, sessions ; **7b** recherche au style Quartz ; **7c** favoris + palette ; **7d** CSS par site. Un plan par sous-étape.
+> Spec générale : [`plan.md`](plan.md), §5.8 et risque « Webview intégrée » (§7). Découpage accepté par l'utilisateur : **7a** page intégrée, navigation, sessions ; **7b** historique fidèle à la page (recherche Brave abandonnée le 2026-12-16) ; **7c** favoris + palette ; **7d** CSS par site. Un plan par sous-étape.
 
 ## 1. Intention
 
-Ouvrir la doc, l'ENT et faire des recherches rapides **sans quitter l'overlay** : un navigateur léger dans la zone de contenu, dont les résultats de recherche ont le style de Quartz. *(plan.md §2 et §5.8.)*
+Ouvrir la doc, l'ENT et faire des recherches rapides **sans quitter l'overlay** : un navigateur léger dans la zone de contenu. *(plan.md §2 et §5.8 ; les résultats au style de Quartz, prévus au départ, sont abandonnés : l'API de recherche est payante.)*
 
 ## 2. Ce que l'essai a appris (branche `spike/webview`, jetable)
 
@@ -20,7 +20,7 @@ Ouvrir la doc, l'ENT et faire des recherches rapides **sans quitter l'overlay** 
 
 **7a — Page intégrée**
 - Une page web unique dans la zone de contenu de la section Navigateur : barre au style Quartz avec précédent, suivant, recharger, adresse (affiche l'URL courante, se met à jour en naviguant), indicateur de chargement, « Ouvrir dans le navigateur ».
-- Saisie dans l'adresse : avec schéma → telle quelle ; ressemble à un domaine (un point, pas d'espace, ou `localhost[:port]`) → `https://` ajouté ; sinon → **recherche** (7b ; en 7a : page de résultats DuckDuckGo).
+- Saisie dans l'adresse : avec schéma → telle quelle ; ressemble à un domaine (un point, pas d'espace, ou `localhost[:port]`) → `https://` ajouté ; sinon → **recherche** : page de résultats DuckDuckGo dans la page.
 - **Sessions conservées** : cookies et stockage persistants d'un lancement à l'autre (se connecter une fois à l'ENT suffit).
 - La page **survit** à l'overlay masqué et au changement de section (masquée, pas détruite) ; dernière URL rouverte au lancement suivant.
 - Liens `target=_blank` et `window.open` : ouverts **dans la même page**.
@@ -28,16 +28,15 @@ Ouvrir la doc, l'ENT et faire des recherches rapides **sans quitter l'overlay** 
 - **Média** : activé. Si le processus de la page plante, Quartz la recharge avec le média **désactivé pour le reste de la session** (tous les sites, jusqu'au redémarrage de Quartz) et affiche dans la barre, jusqu'au redémarrage, une ligne : « Média désactivé après un plantage : installez gst-plugins-good (Arch) ou gstreamer1.0-plugins-good (Ubuntu, Debian). » Plantage alors que le média est déjà coupé → message d'erreur + « Recharger », sans nouvel essai automatique. *Proposition acceptée ; « pour la session » : mon choix, pour qu'un site avec média ne plante pas une fois chacun.*
 - **Clavier** : quand la page a le focus, `Ctrl+K` (palette), `Échap` (masquer Quartz), `Ctrl+L` (adresse), `Alt+←/→` (précédent/suivant), `F5`/`Ctrl+R` (recharger), `Ctrl+Shift+O` (ouvrir dans le navigateur système) restent à Quartz.
 - **Superposition** : la page native est toujours au-dessus de l'interface React. Les résultats de la palette **remplacent** déjà la section (`Shell.tsx`) : la page est simplement masquée pendant une recherche, puis réaffichée. Rien d'autre de Quartz ne se dessine sur la zone de la page en 7a : l'indication brève et le bandeau de mise à jour sont placés hors de cette zone quand le Navigateur est affiché. *(La capture figée proposée d'abord est abandonnée : inutile avec cette mise en page ; à reconsidérer en 7c seulement si des menus doivent recouvrir la page.)*
-- **Historique Quartz** : précédent/suivant parcourent un historique tenu par Quartz qui contient les pages **et** les résultats de recherche (7b) : ouvrir un résultat puis « Précédent » ramène aux cartes, sans nouvelle requête Brave. *(Choix de l'utilisateur.)* Il est conçu dès 7a (les entrées de résultats n'arrivent qu'en 7b) ; le relais clavier envoie `Alt+←/→` à cet historique.
-- **Windows** : pas de machine pour tester (*réponse de l'utilisateur*). Sous Windows, la section Navigateur ouvre l'adresse ou la recherche dans le **navigateur système** (même barre, mêmes favoris, mêmes résultats Brave en cartes, `Entrée` → navigateur système), sans page intégrée ; le code de la page intégrée reste compilé pour Linux seulement. La CI construit toujours Windows.
+- **Historique** : celui de la page (WebKit) depuis la 7b ; en 7a, Quartz tenait sa propre liste (voir « 7b — Historique fidèle à la page »). Le relais clavier envoie `Alt+←/→` à cet historique.
+- **Windows** : pas de machine pour tester (*réponse de l'utilisateur*). Sous Windows, la section Navigateur ouvre l'adresse ou la recherche dans le **navigateur système** (même barre, mêmes favoris), sans page intégrée ; le code de la page intégrée reste compilé pour Linux seulement. La CI construit toujours Windows.
 - Paquets : dépendance `gst-plugins-good` (AUR) et `gstreamer1.0-plugins-good` (`.deb`) ; `docs/installation.md` mis à jour.
 
-**7b — Recherche au style Quartz**
-- Texte non-adresse dans la barre → Quartz interroge **Brave Search API** et affiche **ses propres cartes** (titre, site, extrait), navigables au clavier : `Entrée` ouvre dans Quartz, `Ctrl+Entrée` dans le navigateur système. *(Choix de l'utilisateur.)*
-- **Repli DuckDuckGo** (`https://duckduckgo.com/?q=…` dans la page) : pas de clé, clé refusée, quota épuisé, erreur réseau. Une ligne discrète dit pourquoi (« Résultats DuckDuckGo : quota Brave atteint »). *(Choix de l'utilisateur.)*
-- Palette : un élément « Rechercher sur le web : <texte> » pour tout texte saisi ; **l'appel à Brave ne part qu'à la validation**, jamais à la frappe (chaque requête est facturée).
-- Paramètres > **Recherche web** : clé Brave (champ masqué, Enregistrer, Supprimer, lien vers la création de clé), recherches restantes ce mois-ci si Brave les renvoie.
-- La clé est rangée dans le **trousseau système** (module `keyring` existant), par machine, jamais synchronisée ni exposée au front : l'appel part de Rust. *Ma proposition, acceptée.*
+**7b — Historique fidèle à la page** *(le 2026-12-16, l'utilisateur abandonne Brave : « je veux pas me retrouver à payer sans faire gaffe, surtout si je donne l'outil à d'autres gens ». La recherche reste la page de résultats DuckDuckGo, comme en 7a.)*
+- Problème corrigé (relevé à la revue de 7a) : un site qui réécrit son adresse (`replaceState`, redirection JavaScript ou `meta`, ENT/SSO) ou le bouton retour de la souris faisaient diverger l'historique tenu par Quartz de celui de la page, et « Précédent » pouvait rester bloqué.
+- **L'historique de la page (WebKit) fait foi** : Quartz ne tient plus de liste. Rust envoie l'adresse et le titre courants et les états précédent/suivant possibles à chaque changement ; « Précédent »/« Suivant » (boutons, `Alt+←/→`) appellent `go_back`/`go_forward` de WebKit. Redirections, `replaceState`, `history.back()` des sites et bouton retour de la souris sont ainsi cohérents comme dans un vrai navigateur.
+- Windows (pas de page intégrée) : précédent/suivant désactivés, tout s'ouvre dans le navigateur système (inchangé).
+- Pas de cartes de résultats, pas de clé, pas de groupe « Recherche web » dans Paramètres.
 
 **7c — Favoris**
 - Étoile dans la barre : ajoute ou retire la page courante (titre modifiable). Page d'accueil du Navigateur (aucune page ouverte) : barre de recherche + favoris en cartes.
@@ -56,17 +55,15 @@ Ouvrir la doc, l'ENT et faire des recherches rapides **sans quitter l'overlay** 
 
 ### Anti-objectifs
 - **Exposer les commandes Tauri aux sites visités** : aucune page distante n'a accès à l'IPC de Quartz (pas de capacité `remote`). Le relais clavier passe par un moyen qui ne donne aucun pouvoir à la page (voir §5.2).
-- **Brave interrogé sans action explicite** (frappe, aperçu) : chaque requête coûte.
 - **Une page qui plante en boucle** ou laisse une zone vide sans explication.
-- La clé Brave dans le front, dans Firestore ou dans un fichier de réglages.
 - Le raccourci global qui ne masque plus Quartz parce qu'une page enfant existe (piège §2).
 
 ## 4. Contraintes
 
 - Tauri 2 avec la feature `unstable` (multi-webview) ; page intégrée sous Linux (WebKitGTK 4.1) seulement, Windows passe par le navigateur système (pas de machine de test).
 - Sous Linux, la lecture de média exige `gst-plugins-good` ; on ne peut pas l'installer depuis Quartz.
-- Brave Search API : point d'accès `https://api.search.brave.com/res/v1/web/search?q=…`, en-tête `X-Subscription-Token` ; plus d'offre gratuite autonome (≈ 1 000 recherches/mois de crédit, puis 5 $ / 1 000, carte demandée) ; quota épuisé → HTTP 429 (ou 402), clé refusée → 401/403.
-- CSP de la fenêtre principale inchangée (les appels Brave partent de Rust).
+- Brave Search API envisagée puis abandonnée (2026-12-16) : plus d'offre gratuite autonome (5 $ de crédit par mois, ≈ 1 000 recherches, puis facturé, carte demandée) ; l'utilisateur refuse tout risque de payer.
+- CSP de la fenêtre principale inchangée.
 - Overlay transparent, Hyprland/Wayland : la page enfant suit la zone de contenu (position et taille en logique, à chaque redimensionnement).
 
 ## 5. Approches
@@ -92,18 +89,17 @@ Ouvrir la doc, l'ENT et faire des recherches rapides **sans quitter l'overlay** 
 - Plantage : signal `web-process-terminated` → événement ; la logique (média actif → recharger sans média pour la session ; média déjà coupé → erreur) est une fonction pure testée (état → action).
 - Données persistantes : dossier de données de la page sous le dossier de données de Quartz (cookies, stockage), même chemin d'un lancement à l'autre.
 - `overlay.rs` passe à `get_window` (piège §2), avec un test.
-- 7b : commande `web_search(query) -> Result<SearchPage, SearchError>` (appel Brave avec la clé du trousseau) ; `SearchError` distingue `NoKey`, `BadKey`, `Quota`, `Network` ; commandes de la clé (`set`, `delete`, `has`).
+- 7b : événement `browser://history` (adresse, titre, précédent/suivant possibles) et commandes `browser_back`, `browser_forward` (WebKit `go_back`/`go_forward`).
 
 ### 6.2 Interface
-- `src/browser/` : store (URL, titre, chargement, historique Quartz pages + résultats avec sa position, résultats, erreurs, média coupé), barre, zone de la page (mesure la zone, informe Rust), page d'accueil (7c), cartes de résultats (7b).
+- `src/browser/` : store (adresse, titre, chargement, précédent/suivant possibles, erreurs, média coupé), barre, zone de la page (mesure la zone, informe Rust), page d'accueil (7c).
 - Détection adresse/recherche : fonction pure testée (§3).
 - Superposition : page masquée tant que la palette affiche des résultats ; réaffichée ensuite.
 - Palette : fournisseur `browser` (« Rechercher sur le web », favoris en 7c, « Ouvrir <adresse> » quand la saisie ressemble à une adresse).
 
 ### 6.3 Ce qui reste au constructeur
 - Moyen exact de lire l'URL et le titre courants, et des états précédent/suivant (événements Tauri ou interrogation WebKit).
-- Format exact des cartes de résultats, nombre de résultats (10 par défaut), libellés secondaires.
 - Emplacement des réglages Navigateur dans Paramètres.
 
 ## 7. Ce que l'utilisateur fera lui-même
-- Créer une clé Brave Search API (compte Brave, carte demandée) et la coller dans Paramètres > Recherche web (7b), s'il le souhaite.
+- Rien pour la 7b (aucune clé : la recherche passe par DuckDuckGo).
