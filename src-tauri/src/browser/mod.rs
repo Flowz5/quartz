@@ -46,10 +46,16 @@ mod page {
         url: String,
     }
 
-    #[derive(Serialize, Clone)]
-    struct UrlChange {
+    /// État de navigation de la page, lu dans WebKit : il fait foi pour la barre (adresse,
+    /// titre, précédent/suivant). Redirections, `replaceState`, bouton retour de la souris
+    /// restent ainsi cohérents sans logique côté Quartz.
+    #[derive(Serialize, Clone, Debug, PartialEq)]
+    #[serde(rename_all = "camelCase")]
+    struct PageState {
         url: String,
-        provisional: bool,
+        title: Option<String>,
+        can_back: bool,
+        can_forward: bool,
     }
 
     #[derive(Serialize, Clone)]
@@ -116,7 +122,7 @@ mod page {
             .map_err(err)?
             .join("browser");
         let downloads = app.path().download_dir().ok();
-        let (a_nav, a_new, a_title, a_dl) = (app.clone(), app.clone(), app.clone(), app.clone());
+        let (a_nav, a_new, a_dl) = (app.clone(), app.clone(), app.clone());
         let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url))
             .data_directory(data)
             .initialization_script(logic::KEY_SCRIPT)
@@ -142,9 +148,6 @@ mod page {
                     }
                 });
                 NewWindowResponse::Deny
-            })
-            .on_document_title_changed(move |_, title| {
-                let _ = a_title.emit("browser://title", title);
             })
             .on_download(move |_, ev| {
                 match ev {
@@ -181,51 +184,56 @@ mod page {
         Ok(())
     }
 
-    /// Signaux WebKit : adresse courante (redirections, applications à une page) et plantage
-    /// du processus de la page.
+    /// Envoie l'état de navigation courant (rien tant que la page n'a pas d'adresse).
+    fn emit_state(app: &AppHandle, w: &webkit2gtk::WebView) {
+        use webkit2gtk::WebViewExt;
+        let Some(url) = w.uri().filter(|u| !u.is_empty()) else {
+            return;
+        };
+        let state = PageState {
+            url: url.to_string(),
+            title: w.title().map(|t| t.to_string()).filter(|t| !t.is_empty()),
+            can_back: w.can_go_back(),
+            can_forward: w.can_go_forward(),
+        };
+        let _ = app.emit("browser://history", state);
+    }
+
+    /// Signaux WebKit : chargement, état de navigation et plantage du processus de la page.
     fn watch(app: &AppHandle, wv: &Webview) {
         use webkit2gtk::WebViewExt;
+        use webkit2gtk::glib::object::ObjectExt;
         let app = app.clone();
         let _ = wv.with_webview(move |p| {
             let w = p.inner();
-            // Début et fin de chargement pris sur WebKit : `on_page_load` de Tauri n'annonce le
-            // début qu'après les redirections, trop tard pour l'historique.
-            // Phase provisoire (entre le début du chargement et la validation de la page) : un
-            // changement d'adresse y est une redirection, pas une nouvelle page.
-            let provisional = std::rc::Rc::new(std::cell::Cell::new(false));
+            // Début et fin de chargement pris sur WebKit (barre de chargement, dernière page).
             let a_load = app.clone();
-            let p_load = provisional.clone();
             w.connect_load_changed(move |w, ev| {
                 let loading = match ev {
-                    webkit2gtk::LoadEvent::Started => {
-                        p_load.set(true);
-                        true
-                    }
-                    webkit2gtk::LoadEvent::Committed => {
-                        p_load.set(false);
-                        return;
-                    }
-                    webkit2gtk::LoadEvent::Finished => {
-                        p_load.set(false);
-                        false
-                    }
+                    webkit2gtk::LoadEvent::Started => true,
+                    webkit2gtk::LoadEvent::Finished => false,
                     _ => return,
                 };
                 let url = w.uri().map(|u| u.to_string()).unwrap_or_default();
                 let _ = a_load.emit("browser://loading", Loading { loading, url });
-            });
-            let a_uri = app.clone();
-            w.connect_uri_notify(move |w| {
-                if let Some(uri) = w.uri().filter(|u| !u.is_empty()) {
-                    let _ = a_uri.emit(
-                        "browser://url",
-                        UrlChange {
-                            url: uri.to_string(),
-                            provisional: provisional.get(),
-                        },
-                    );
+                if !loading {
+                    emit_state(&a_load, w);
                 }
             });
+            // Adresse (dont `replaceState`, pages restaurées du cache) et titre.
+            let a_uri = app.clone();
+            w.connect_uri_notify(move |w| emit_state(&a_uri, w));
+            let a_title = app.clone();
+            w.connect_title_notify(move |w| emit_state(&a_title, w));
+            // Liste précédent/suivant modifiée (la liaison typée du signal manque dans la crate).
+            if let Some(list) = w.back_forward_list() {
+                let a_list = app.clone();
+                let view = w.clone();
+                list.connect_local("changed", false, move |_| {
+                    emit_state(&a_list, &view);
+                    None
+                });
+            }
             w.connect_web_process_terminated(move |w, reason| {
                 eprintln!("Page du navigateur arrêtée : {reason:?}");
                 let state = app.state::<BrowserState>();
@@ -271,11 +279,56 @@ mod page {
         }
     }
 
+    /// Précédent/suivant dans l'historique de la page (WebKit).
+    fn step(app: &AppHandle, forward: bool) -> Result<(), String> {
+        let Some(wv) = page(app) else { return Ok(()) };
+        wv.with_webview(move |p| {
+            use webkit2gtk::WebViewExt;
+            let w = p.inner();
+            if forward {
+                w.go_forward();
+            } else {
+                w.go_back();
+            }
+        })
+        .map_err(err)
+    }
+
+    #[tauri::command]
+    pub fn browser_back(app: AppHandle) -> Result<(), String> {
+        step(&app, false)
+    }
+
+    #[tauri::command]
+    pub fn browser_forward(app: AppHandle) -> Result<(), String> {
+        step(&app, true)
+    }
+
     #[tauri::command]
     pub fn browser_focus(app: AppHandle) -> Result<(), String> {
         match page(&app) {
             Some(wv) => wv.set_focus().map_err(err),
             None => Ok(()),
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::PageState;
+
+        #[test]
+        fn page_state_en_camel_case() {
+            let v = serde_json::to_value(PageState {
+                url: "https://a/".into(),
+                title: None,
+                can_back: true,
+                can_forward: false,
+            })
+            .unwrap();
+            assert_eq!(
+                v,
+                serde_json::json!({"url":"https://a/","title":null,"canBack":true,"canForward":false})
+            );
         }
     }
 }
