@@ -17,7 +17,7 @@ mod page {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     use serde::Serialize;
-    use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent};
+    use tauri::webview::{DownloadEvent, NewWindowResponse};
     use tauri::{
         AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, WebviewBuilder,
         WebviewUrl,
@@ -110,13 +110,7 @@ mod page {
             .map_err(err)?
             .join("browser");
         let downloads = app.path().download_dir().ok();
-        let (a_nav, a_new, a_load, a_title, a_dl) = (
-            app.clone(),
-            app.clone(),
-            app.clone(),
-            app.clone(),
-            app.clone(),
-        );
+        let (a_nav, a_new, a_title, a_dl) = (app.clone(), app.clone(), app.clone(), app.clone());
         let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url))
             .data_directory(data)
             .initialization_script(logic::KEY_SCRIPT)
@@ -136,16 +130,6 @@ mod page {
                     }
                 });
                 NewWindowResponse::Deny
-            })
-            .on_page_load(move |_, p| {
-                let loading = matches!(p.event(), PageLoadEvent::Started);
-                let _ = a_load.emit(
-                    "browser://loading",
-                    Loading {
-                        loading,
-                        url: p.url().to_string(),
-                    },
-                );
             })
             .on_document_title_changed(move |_, title| {
                 let _ = a_title.emit("browser://title", title);
@@ -192,6 +176,18 @@ mod page {
         let app = app.clone();
         let _ = wv.with_webview(move |p| {
             let w = p.inner();
+            // Début et fin de chargement pris sur WebKit : `on_page_load` de Tauri n'annonce le
+            // début qu'après les redirections, trop tard pour l'historique.
+            let a_load = app.clone();
+            w.connect_load_changed(move |w, ev| {
+                let loading = match ev {
+                    webkit2gtk::LoadEvent::Started => true,
+                    webkit2gtk::LoadEvent::Finished => false,
+                    _ => return,
+                };
+                let url = w.uri().map(|u| u.to_string()).unwrap_or_default();
+                let _ = a_load.emit("browser://loading", Loading { loading, url });
+            });
             let a_uri = app.clone();
             w.connect_uri_notify(move |w| {
                 if let Some(uri) = w.uri().filter(|u| !u.is_empty()) {
