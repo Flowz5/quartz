@@ -1,6 +1,6 @@
 # Étape 8a — Distribution (paquets, publication, mises à jour) : design
 
-> Date : 2026-12-15 · Statut : en attente de validation
+> Date : 2026-12-15 · Statut : validé le 2026-12-16 · Plan : [`etape-8a-distribution.md`](etape-8a-distribution.md)
 > Spec générale : [`plan.md`](plan.md), §8 (étape 8 « Finitions et packaging »). L'étape 7 Navigateur est reportée (choix de l'utilisateur). L'étape 8 est découpée : **8a Distribution** (ce document), **8b Finitions** (petits défauts reportés, à trier ensuite).
 
 ## 1. Intention
