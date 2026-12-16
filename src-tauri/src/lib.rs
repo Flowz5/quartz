@@ -13,6 +13,7 @@ mod settings;
 mod shortcut;
 mod textfile;
 mod tray;
+mod update;
 mod vault;
 
 use tauri::{Manager, WindowEvent};
@@ -30,6 +31,8 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -104,6 +107,8 @@ pub fn run() {
             settings::set_paths,
             settings::set_project_path,
             settings::suppress_blur,
+            update::update_info,
+            update::update_latest,
             project_create::create_dir,
             project_create::create_init,
             project_create::create_origin,

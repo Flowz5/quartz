@@ -58,6 +58,10 @@ export interface WorkspaceState {
   keepMine(path: string): Promise<void>;
   indexFiles(): Promise<void>;
   forget(projectId: string): void;
+  /** Un onglet a des modifications non enregistrées. */
+  hasDrafts(): boolean;
+  /** Écrit tout de suite l'état local en attente (avant une mise à jour). */
+  persistNow(): void;
 }
 
 /** Brouillon au-delà duquel il n'est gardé qu'en mémoire. */
@@ -339,6 +343,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         if (get().projectId === id) set({ indexing: false });
       }
     },
+
+    hasDrafts: () => get().tabs.some((t) => t.draft !== null),
+
+    persistNow: () => flush(),
 
     forget(projectId) {
       localStorage.removeItem(storageKey(projectId));

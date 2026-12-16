@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2C2D1"/>
+      <stop offset="0.55" stop-color="#E8A3B8"/>
+      <stop offset="1" stop-color="#A98BE0"/>
+    </linearGradient>
+    <linearGradient id="l" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7A5FB8" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#5B4396" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+  <!-- Cristal hexagonal vertical, pointe en haut : silhouette -->
+  <path d="M512 40 L840 290 L840 790 L512 984 L184 790 L184 290 Z" fill="url(#g)"/>
+  <!-- Facette gauche (claire) -->
+  <path d="M512 40 L184 290 L184 790 L512 984 L400 830 L400 320 Z" fill="url(#l)"/>
+  <!-- Facette droite (ombrée) -->
+  <path d="M512 40 L840 290 L840 790 L512 984 L624 830 L624 320 Z" fill="url(#d)"/>
+  <!-- Arêtes -->
+  <path d="M512 40 L400 320 L400 830 L512 984 M512 40 L624 320 L624 830 L512 984 M400 320 L624 320"
+        fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M512 40 L840 290 L840 790 L512 984 L184 790 L184 290 Z"
+        fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="14" stroke-linejoin="round"/>
+</svg>

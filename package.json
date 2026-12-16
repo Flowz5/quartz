@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "version:set": "node scripts/version.ts set"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -30,6 +31,8 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "chrono-node": "^2.10.3",
     "firebase": "^13.5.0",
     "lucide-react": "^1.91.0",

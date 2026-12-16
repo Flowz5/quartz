@@ -7,6 +7,7 @@ import { hideOverlay, onOpenSection, onOverlayShown } from "./overlay";
 import { PaletteBar } from "./PaletteBar";
 import { Rail } from "./Rail";
 import { SectionView } from "./SectionView";
+import { UpdateBanner } from "../update/UpdateBanner";
 import { useShell } from "./shell-store";
 
 export function Shell() {
@@ -87,6 +88,7 @@ export function Shell() {
             <SectionView id={section} />
           </div>
         )}
+        <UpdateBanner />
         {/* Indication brève (« Copié », « Ajouté à Inbox »), visible quelle que soit la vue. */}
         {flash && (
           <div role="status" className="absolute right-4 bottom-4 rounded-md border border-q-border bg-q-surface-2 px-2.5 py-1 text-xs text-q-text-2">
