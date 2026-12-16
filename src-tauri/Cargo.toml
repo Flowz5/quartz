@@ -37,6 +37,7 @@ keyring-core = "1"
 trash = "5"
 notify-debouncer-full = "0.8"
 ignore = "0.4"
+tauri-plugin-process = "2.4.0"
 
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.6"
@@ -44,6 +45,9 @@ windows-native-keyring-store = "1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-updater = "2.14.1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
