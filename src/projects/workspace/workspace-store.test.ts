@@ -219,3 +219,12 @@ test("enregistrement réussi : état Git relu", async () => {
   await useWorkspace.getState().save("a.ts");
   expect(useGit.getState().refresh).toHaveBeenCalled();
 });
+
+test("hasDrafts et persistNow : brouillon écrit tout de suite (mise à jour)", async () => {
+  await opened();
+  expect(useWorkspace.getState().hasDrafts()).toBe(false);
+  useWorkspace.getState().edit("a.ts", "deux");
+  expect(useWorkspace.getState().hasDrafts()).toBe(true);
+  useWorkspace.getState().persistNow();
+  expect(localStorage.getItem("quartz.project.p1")).toContain('"text":"deux"');
+});
