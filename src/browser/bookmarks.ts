@@ -22,9 +22,9 @@ export function parseBookmark(id: string, data: unknown): Bookmark | null {
 function canonical(url: string): string {
   try {
     const u = new URL(url);
-    u.hash = "";
-    // `URL` met déjà schéma et hôte en minuscules.
-    return u.href.replace(/\/(?=$|\?)/, "");
+    // `URL` met déjà schéma et hôte en minuscules ; fragment ignoré, barre finale retirée du
+    // chemin seulement (jamais de la requête : `?service=/` compte).
+    return `${u.protocol}//${u.host}${u.pathname.replace(/\/$/, "")}${u.search}`;
   } catch {
     return url;
   }

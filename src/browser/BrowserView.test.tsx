@@ -41,7 +41,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   useBrowser.setState({ ...INITIAL, supported: true, open, reload }, true);
   usePalette.setState({ flash: null });
-  useBookmarks.setState({ uid: "u1", bookmarks: [], add, rename, remove });
+  useBookmarks.setState({ uid: "u1", loaded: true, bookmarks: [], add, rename, remove });
 });
 
 const add = vi.fn((_url: string, _title: string): string | null => "b1");
@@ -197,4 +197,56 @@ test("disponibilité connue après le montage : la dernière page s'ouvre quand 
   expect(api.show).not.toHaveBeenCalled();
   act(() => useBrowser.setState({ supported: true }));
   expect(api.show).toHaveBeenCalledWith("https://a/", { x: 10, y: 20, w: 800, h: 500 });
+});
+
+test("quitter l'accueil par Précédent : la page est remise en place", async () => {
+  localStorage.setItem("quartz.browser.last", "https://a/");
+  useBrowser.setState({ created: true, page: PAGE });
+  render(<BrowserView />);
+  act(() => resize(800, 500));
+  await userEvent.click(screen.getByRole("button", { name: "Accueil" }));
+  expect(api.hide).toHaveBeenCalled();
+  vi.mocked(api.show).mockClear();
+  await userEvent.click(screen.getByRole("button", { name: "Précédent" }));
+  expect(api.show).toHaveBeenLastCalledWith(null, { x: 10, y: 20, w: 800, h: 500 });
+});
+
+test("quitter l'accueil par une ouverture : la page est remise en place", async () => {
+  localStorage.setItem("quartz.browser.last", "https://a/");
+  useBrowser.setState({ ...INITIAL, supported: true, created: true, page: PAGE }, true);
+  render(<BrowserView />);
+  act(() => resize(800, 500));
+  await userEvent.click(screen.getByRole("button", { name: "Accueil" }));
+  vi.mocked(api.show).mockClear();
+  await userEvent.type(screen.getByRole("textbox", { name: "Rechercher ou saisir une adresse" }), "x.fr{Enter}");
+  expect(api.show).toHaveBeenCalledWith(null, { x: 10, y: 20, w: 800, h: 500 });
+});
+
+test("favoris pas encore chargés : étoile désactivée", () => {
+  useBookmarks.setState({ loaded: false });
+  useBrowser.setState({ created: true, page: PAGE });
+  render(<BrowserView />);
+  expect(screen.getByRole("button", { name: "Ajouter aux favoris" })).toBeDisabled();
+});
+
+test("titre de page fait d'espaces : le favori prend le nom du site", async () => {
+  useBrowser.setState({ created: true, page: { ...PAGE, title: "   " } });
+  render(<BrowserView />);
+  await userEvent.click(screen.getByRole("button", { name: "Ajouter aux favoris" }));
+  expect(add).toHaveBeenCalledWith("https://a/", "a");
+});
+
+test("double clic sur l'étoile : le favori tout juste ajouté n'est pas retiré", async () => {
+  useBrowser.setState({ created: true, page: PAGE });
+  add.mockImplementationOnce((url: string, title: string) => {
+    useBookmarks.setState({ bookmarks: [{ id: "b1", title, url, createdAt: 0 }] });
+    return "b1";
+  });
+  render(<BrowserView />);
+  const star = screen.getByRole("button", { name: "Ajouter aux favoris" });
+  await userEvent.click(star);
+  // Le champ « Titre » perd le focus avant le second clic, comme dans une vraie fenêtre.
+  act(() => screen.getByRole("textbox", { name: "Titre" }).blur());
+  await userEvent.click(screen.getByRole("button", { name: "Retirer des favoris" }));
+  expect(remove).not.toHaveBeenCalled();
 });

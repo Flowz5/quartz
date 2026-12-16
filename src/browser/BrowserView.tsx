@@ -38,6 +38,7 @@ export function BrowserView() {
     useBrowser.getState();
   const flash = usePalette((s) => s.flash);
   const bookmarks = useBookmarks((s) => s.bookmarks);
+  const bookmarksLoaded = useBookmarks((s) => s.loaded || !s.uid);
   // Aucune page encore (ni en attente, ni à rouvrir) : l'accueil tient lieu de page.
   const noPage =
     !created &&
@@ -53,18 +54,26 @@ export function BrowserView() {
     value: string;
   } | null>(null);
 
+  const justAdded = useRef<{ id: string; at: number } | null>(null);
+
   function onStar() {
     const marks = useBookmarks.getState();
     const flashMsg = usePalette.getState().showFlash;
     if (!marks.uid)
       return flashMsg("Connectez-vous pour enregistrer des favoris");
     if (favorite) {
+      // Second clic d'un double clic (le champ « Titre » a déjà perdu le focus) : le favori
+      // vient d'être ajouté, on le garde.
+      if (justAdded.current?.id === favorite.id && Date.now() - justAdded.current.at < 600) return;
       marks.remove(favorite.id);
       return flashMsg("Retiré des favoris");
     }
-    const title = page.title ?? siteOf(url);
+    const title = page.title?.trim() || siteOf(url);
     const id = marks.add(url, title);
-    if (id) setTitleEdit({ id, original: title, value: title });
+    if (id) {
+      justAdded.current = { id, at: Date.now() };
+      setTitleEdit({ id, original: title, value: title });
+    }
   }
 
   function endTitleEdit(save: boolean) {
@@ -232,7 +241,7 @@ export function BrowserView() {
             }
             title={favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
             className={ICON_BUTTON}
-            disabled={!url}
+            disabled={!url || !bookmarksLoaded}
             onClick={onStar}
           >
             <Star

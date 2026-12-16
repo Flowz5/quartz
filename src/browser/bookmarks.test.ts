@@ -32,3 +32,8 @@ test("siteOf : hôte sans www", () => {
   expect(siteOf("https://www.rust-lang.org/learn")).toBe("rust-lang.org");
   expect(siteOf("pas une adresse")).toBe("pas une adresse");
 });
+
+test("sameUrl : la barre finale n'est retirée que du chemin, jamais de la requête", () => {
+  expect(sameUrl("https://a.fr/doc?next=/", "https://a.fr/doc?next=")).toBe(false);
+  expect(sameUrl("https://ent.fr/login/?service=/", "https://ent.fr/login?service=/")).toBe(true);
+});

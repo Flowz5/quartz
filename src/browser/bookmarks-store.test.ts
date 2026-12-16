@@ -24,8 +24,15 @@ test("sans compte : rien n'est créé", () => {
   expect(fs.newBookmark).not.toHaveBeenCalled();
 });
 
+test("ajout avant la première liste du serveur : refusé", () => {
+  useBookmarks.getState().resetFor("u1");
+  expect(useBookmarks.getState().add("https://a/", "A")).toBeNull();
+  expect(fs.newBookmark).not.toHaveBeenCalled();
+});
+
 test("ajout : identifiant rendu et favori visible sans attendre le serveur", () => {
   useBookmarks.getState().resetFor("u1");
+  pushed!([]);
   expect(useBookmarks.getState().add("https://a/", "A")).toBe("nouveau");
   expect(fs.newBookmark).toHaveBeenCalledWith("u1", { title: "A", url: "https://a/" });
   expect(useBookmarks.getState().bookmarks).toEqual([{ id: "nouveau", title: "A", url: "https://a/", createdAt: 0 }]);
@@ -33,6 +40,7 @@ test("ajout : identifiant rendu et favori visible sans attendre le serveur", () 
 
 test("même adresse ajoutée deux fois : un seul favori", () => {
   useBookmarks.getState().resetFor("u1");
+  pushed!([]);
   const first = useBookmarks.getState().add("https://a/", "A");
   const second = useBookmarks.getState().add("https://a", "A bis");
   expect(second).toBe(first);
@@ -64,7 +72,15 @@ test("retirer", () => {
 
 test("déconnexion : liste vidée", () => {
   useBookmarks.getState().resetFor("u1");
+  pushed!([]);
   useBookmarks.getState().add("https://a/", "A");
   useBookmarks.getState().resetFor(null);
   expect(useBookmarks.getState().bookmarks).toEqual([]);
+});
+
+test("avant la première liste du serveur : rien n'est ajouté (évite un doublon)", () => {
+  useBookmarks.getState().resetFor("u1");
+  expect(useBookmarks.getState().loaded).toBe(false);
+  pushed!([]);
+  expect(useBookmarks.getState().loaded).toBe(true);
 });
