@@ -38,10 +38,14 @@ Ouvrir la doc, l'ENT et faire des recherches rapides **sans quitter l'overlay** 
 - Windows (pas de page intégrée) : précédent/suivant désactivés, tout s'ouvre dans le navigateur système (inchangé).
 - Pas de cartes de résultats, pas de clé, pas de groupe « Recherche web » dans Paramètres.
 
-**7c — Favoris**
-- Étoile dans la barre : ajoute ou retire la page courante (titre modifiable). Page d'accueil du Navigateur (aucune page ouverte) : barre de recherche + favoris en cartes.
-- Palette : chaque favori est un élément (`Entrée` ouvre dans Quartz, `Tab` → navigateur système, copier l'URL).
-- Synchronisés dans le compte (Firestore `users/{uid}/bookmarks`), comme les projets ; sans compte : message « Connectez-vous pour enregistrer des favoris ».
+**7c — Favoris** *(design précisé et validé le 2026-12-16)*
+- **Barre** : boutons **Accueil** (maison) et **étoile** ajoutés ; ordre : Précédent, Suivant, Recharger, Accueil, adresse, étoile, Ouvrir dans le navigateur.
+- **Accueil** *(choix de l'utilisateur : bouton dans la barre)* : écran posé par-dessus, pas une page de l'historique. Il masque la page native et affiche un grand champ « Rechercher ou saisir une adresse » et les favoris en cartes. Sur l'accueil, « Précédent » ramène à la page qu'on regardait (si une page existe), « Suivant » est désactivé ; ouvrir un favori ou une adresse le quitte. Au lancement, la dernière page se rouvre comme avant ; l'accueil n'apparaît seul que si aucune page n'a jamais été ouverte.
+- **Étoile** : pleine si l'adresse de la page affichée est un favori. Clic sur une page non favorite → ajout avec le titre de la page, et le champ d'adresse devient un instant un champ « Titre » prérempli : `Entrée` enregistre le titre saisi, `Échap` garde celui d'origine. Clic sur une page favorite → retrait, indication « Retiré des favoris ». Aucun menu ni fenêtre au-dessus de la zone de la page (la page native se dessine par-dessus l'interface).
+- **Cartes de l'accueil** : titre, site, pastille avec la première lettre (pas d'icône de site : il faudrait contacter chaque site). Clic → ouvre dans Quartz ; croix au survol → retrait ; clic sur le titre → renommage sur place. Dernier ajouté en premier.
+- **Palette** : groupe « Favoris », recherche dans titres et adresses ; `Entrée` ouvre dans Quartz, `Tab` → navigateur système, action « Copier l'adresse ».
+- **Compte** : synchronisés dans Firestore `users/{uid}/bookmarks` (`{ title, url, createdAt }`), comme les projets ; règles existantes suffisantes. Sans compte : l'étoile reste ; clic → « Connectez-vous pour enregistrer des favoris » ; l'accueil n'affiche que le champ.
+- **Windows** : pas d'étoile (aucune page intégrée) ; accueil et palette identiques, les favoris s'ouvrent dans le navigateur système.
 
 **7d — CSS par site**
 - Paramètres > Navigateur (avancé) : liste de règles « domaine → CSS » (le domaine couvre ses sous-domaines), éditeur CodeMirror (mode CSS existant).
