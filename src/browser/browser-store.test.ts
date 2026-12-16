@@ -75,6 +75,7 @@ test("recharger après un plantage", async () => {
 test("événements de la page", async () => {
   const stop = initBrowser();
   await vi.waitFor(() => expect(listeners.size).toBeGreaterThan(5));
+  emit("url", { url: "https://a/", provisional: false });
   emit("loading", { loading: true, url: "https://a/" });
   emit("loading", { loading: false, url: "https://a/" });
   emit("title", "A");

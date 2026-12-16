@@ -47,6 +47,12 @@ mod page {
     }
 
     #[derive(Serialize, Clone)]
+    struct UrlChange {
+        url: String,
+        provisional: bool,
+    }
+
+    #[derive(Serialize, Clone)]
     struct Download {
         name: String,
         ok: bool,
@@ -184,11 +190,25 @@ mod page {
             let w = p.inner();
             // Début et fin de chargement pris sur WebKit : `on_page_load` de Tauri n'annonce le
             // début qu'après les redirections, trop tard pour l'historique.
+            // Phase provisoire (entre le début du chargement et la validation de la page) : un
+            // changement d'adresse y est une redirection, pas une nouvelle page.
+            let provisional = std::rc::Rc::new(std::cell::Cell::new(false));
             let a_load = app.clone();
+            let p_load = provisional.clone();
             w.connect_load_changed(move |w, ev| {
                 let loading = match ev {
-                    webkit2gtk::LoadEvent::Started => true,
-                    webkit2gtk::LoadEvent::Finished => false,
+                    webkit2gtk::LoadEvent::Started => {
+                        p_load.set(true);
+                        true
+                    }
+                    webkit2gtk::LoadEvent::Committed => {
+                        p_load.set(false);
+                        return;
+                    }
+                    webkit2gtk::LoadEvent::Finished => {
+                        p_load.set(false);
+                        false
+                    }
                     _ => return,
                 };
                 let url = w.uri().map(|u| u.to_string()).unwrap_or_default();
@@ -197,7 +217,13 @@ mod page {
             let a_uri = app.clone();
             w.connect_uri_notify(move |w| {
                 if let Some(uri) = w.uri().filter(|u| !u.is_empty()) {
-                    let _ = a_uri.emit("browser://url", uri.to_string());
+                    let _ = a_uri.emit(
+                        "browser://url",
+                        UrlChange {
+                            url: uri.to_string(),
+                            provisional: provisional.get(),
+                        },
+                    );
                 }
             });
             w.connect_web_process_terminated(move |w, reason| {

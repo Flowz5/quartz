@@ -25,7 +25,7 @@ describe("historique", () => {
   test("redirection : une seule entrée, URL finale", () => {
     const h = run(
       { type: "started", url: "https://github.com/" },
-      { type: "url", url: "https://github.com/?locale=fr-fr" },
+      { type: "url", url: "https://github.com/?locale=fr-fr", provisional: true },
       { type: "finished", url: "https://github.com/?locale=fr-fr" },
     );
     expect(urls(h)).toEqual(["https://github.com/?locale=fr-fr"]);
@@ -77,10 +77,21 @@ describe("ordre réel de WebKit (adresse annoncée avant le chargement)", () => 
     const h = run(
       { type: "url", url: "https://github.com/" },
       { type: "started", url: "https://github.com/" },
-      { type: "url", url: "https://github.com/?locale=fr-fr" },
+      { type: "url", url: "https://github.com/?locale=fr-fr", provisional: true },
       { type: "finished", url: "https://github.com/?locale=fr-fr" },
     );
     expect(urls(h)).toEqual(["https://github.com/?locale=fr-fr"]);
+  });
+
+  test("lien cliqué avant la fin du chargement : la page courante reste dans l'historique", () => {
+    const h = run(
+      { type: "url", url: "https://a/" },
+      { type: "started", url: "https://a/" },
+      { type: "url", url: "https://b/" },
+      { type: "started", url: "https://b/" },
+      { type: "finished", url: "https://b/" },
+    );
+    expect(urls(h)).toEqual(["https://a/", "https://b/"]);
   });
 
   test("précédent : l'adresse annoncée n'ajoute pas d'entrée", () => {

@@ -81,6 +81,11 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     win.show()?;
     win.unminimize()?;
     win.set_focus()?;
+    // Le clavier revient à l'interface de Quartz, même si la page du navigateur l'avait au
+    // moment du masquage (sinon GTK la refocalise et la palette ne reçoit rien).
+    if let Some(main) = app.get_webview(MAIN) {
+        let _ = main.set_focus();
+    }
     win.emit(SHOWN_EVENT, ())?;
     Ok(())
 }

@@ -101,6 +101,16 @@ test("adresse en attente : la page est créée avec elle", () => {
   act(() => resize(800, 500));
   expect(api.show).not.toHaveBeenCalled();
   act(() => useBrowser.setState({ pending: "https://x.fr" }));
-  expect(api.show).toHaveBeenLastCalledWith("https://x.fr", { x: 10, y: 20, w: 800, h: 500 });
+  expect(api.show).toHaveBeenCalledWith("https://x.fr", { x: 10, y: 20, w: 800, h: 500 });
   expect(useBrowser.getState()).toMatchObject({ created: true, pending: null });
+});
+
+test("disponibilité connue après le montage : la dernière page s'ouvre quand même", () => {
+  useBrowser.setState({ supported: null });
+  localStorage.setItem("quartz.browser.last", "https://a/");
+  render(<BrowserView />);
+  act(() => resize(800, 500));
+  expect(api.show).not.toHaveBeenCalled();
+  act(() => useBrowser.setState({ supported: true }));
+  expect(api.show).toHaveBeenCalledWith("https://a/", { x: 10, y: 20, w: 800, h: 500 });
 });

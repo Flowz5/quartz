@@ -39,7 +39,7 @@ export function BrowserView() {
     if (!area.current || state.supported !== true) return;
     const r = area.current.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) {
-      void api.hide().catch(() => {});
+      if (state.created) void api.hide().catch(() => {});
       return;
     }
     const rect = { x: r.left, y: r.top, w: r.width, h: r.height };
@@ -67,9 +67,12 @@ export function BrowserView() {
     };
   }, [sync]);
 
+  // L'adresse en attente, ou la disponibilité de la page intégrée connue après le montage
+  // (section Navigateur rouverte au lancement) : la page est créée sans attendre un
+  // redimensionnement.
   useEffect(() => {
-    if (pending) sync();
-  }, [pending, sync]);
+    if (pending || supported) sync();
+  }, [pending, supported, sync]);
 
   const status = crashed ? null : mediaOff ? MEDIA_OFF : flash;
   const home = !created && supported !== false ? !pending && !localStorage.getItem(LAST_KEY) : !created;

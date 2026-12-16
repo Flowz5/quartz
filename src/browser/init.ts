@@ -21,7 +21,9 @@ export function initBrowser(): () => void {
   on<{ loading: boolean; url: string }>("loading", ({ loading, url }) =>
     browser().apply(loading ? { type: "started", url } : { type: "finished", url }),
   );
-  on<string>("url", (url) => browser().apply({ type: "url", url }));
+  on<{ url: string; provisional: boolean }>("url", ({ url, provisional }) =>
+    browser().apply({ type: "url", url, provisional }),
+  );
   on<string>("title", (title) => browser().apply({ type: "title", title }));
   on<null>("media-off", () => browser().setMediaOff());
   on<null>("crashed", () => browser().setCrashed());

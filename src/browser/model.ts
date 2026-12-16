@@ -33,7 +33,8 @@ export const EMPTY_HISTORY: History = { entries: [], index: -1, loading: false, 
 
 export type HistoryEvent =
   | { type: "started"; url: string }
-  | { type: "url"; url: string }
+  /** `provisional` : adresse changée avant que la page soit validée (redirection). */
+  | { type: "url"; url: string; provisional?: boolean }
   | { type: "finished"; url: string }
   | { type: "title"; title: string }
   | { type: "results"; query: string }
@@ -70,9 +71,10 @@ export function reduce(h: History, ev: HistoryEvent): History {
     }
     case "url":
       if (currentUrl(h) === ev.url) return h;
-      // Pendant un chargement : redirection, l'entrée courante suit. Sinon : navigation sans
-      // rechargement (application à une page), nouvelle entrée.
-      return h.loading ? patchCurrent(h, { url: ev.url }) : push(h, { kind: "page", url: ev.url });
+      // Redirection (avant validation de la page) : l'entrée courante suit. Sinon : nouvelle
+      // page (lien, adresse) ou navigation sans rechargement, nouvelle entrée — même si la
+      // page précédente n'avait pas fini de charger.
+      return ev.provisional ? patchCurrent(h, { url: ev.url }) : push(h, { kind: "page", url: ev.url });
     case "finished":
       return { ...patchCurrent(h, { url: ev.url }), loading: false };
     case "title":
