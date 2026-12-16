@@ -1,6 +1,6 @@
 # Étape 7 — Navigateur : design
 
-> Date : 2026-12-16 · Statut : relu (constructeur), en attente de validation
+> Date : 2026-12-16 · Statut : validé le 2026-12-16 · Plan 7a : [`etape-7a-navigateur.md`](etape-7a-navigateur.md)
 > Spec générale : [`plan.md`](plan.md), §5.8 et risque « Webview intégrée » (§7). Découpage accepté par l'utilisateur : **7a** page intégrée, navigation, sessions ; **7b** recherche au style Quartz ; **7c** favoris + palette ; **7d** CSS par site. Un plan par sous-étape.
 
 ## 1. Intention
