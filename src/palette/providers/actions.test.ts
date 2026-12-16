@@ -34,6 +34,7 @@ function ctx(
     machine: { ...SETTINGS, vaultPath: o.vaultPath === undefined ? SETTINGS.vaultPath : o.vaultPath },
     notes: { status: o.notes ?? "ready", paths: [] },
     projects: [],
+    bookmarks: [],
   };
 }
 const ids = (c: PaletteContext) => actionsProvider.items!(c).map((i) => i.id);

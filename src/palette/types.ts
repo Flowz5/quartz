@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { AccountUser } from "../account/auth-api";
+import type { Bookmark } from "../browser/bookmarks";
 import type { VaultStatus } from "../notes/notes-store";
 import type { Project } from "../projects/model";
 import type { MachineSettings } from "../settings/api";
@@ -43,6 +44,8 @@ export interface PaletteContext {
   notes: { status: VaultStatus; paths: string[] };
   /** Projets de la liste (vide sans compte Quartz). */
   projects: Project[];
+  /** Favoris du navigateur (vide sans compte Quartz). */
+  bookmarks: Bookmark[];
 }
 
 export interface Provider {

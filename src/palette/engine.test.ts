@@ -9,6 +9,7 @@ const ctx: PaletteContext = {
   machine: null,
   notes: { status: "ready", paths: [] },
   projects: [],
+  bookmarks: [],
 };
 
 function item(id: string, title: string, extra: Partial<PaletteItem> = {}): PaletteItem {

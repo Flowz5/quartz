@@ -7,6 +7,7 @@ const ctx: PaletteContext = {
   machine: null,
   notes: { status: "ready", paths: [] },
   projects: [],
+  bookmarks: [],
 };
 
 test("sans chiffre : rien, de façon synchrone", () => {

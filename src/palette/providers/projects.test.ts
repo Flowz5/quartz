@@ -18,6 +18,7 @@ const ctx: PaletteContext = {
     { id: "q", name: "quartz", repo: "flowz5/quartz", notesDir: "Projets/quartz" },
     { id: "m", name: "memoire", repo: null, notesDir: "Projets/memoire" },
   ],
+  bookmarks: [],
 };
 
 const openAdd = vi.fn(() => Promise.resolve());

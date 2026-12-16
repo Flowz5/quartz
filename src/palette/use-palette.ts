@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { useAuth } from "../account/auth-store";
+import { useBookmarks } from "../browser/bookmarks-store";
 import { useNotes } from "../notes/notes-store";
 import { useProjects } from "../projects/projects-store";
 import { useMachineSettings } from "../settings/machine-store";
@@ -19,14 +20,16 @@ export function usePaletteContext(): PaletteContext {
   const vaultStatus = useNotes((s) => s.status);
   const entries = useNotes((s) => s.entries);
   const projects = useProjects((s) => s.projects);
+  const bookmarks = useBookmarks((s) => s.bookmarks);
   return useMemo(
     () => ({
       auth: { status, user, googleConnected },
       machine,
       notes: { status: vaultStatus, paths: entries.filter((e) => !e.dir).map((e) => e.path) },
       projects,
+      bookmarks,
     }),
-    [status, user, googleConnected, machine, vaultStatus, entries, projects],
+    [status, user, googleConnected, machine, vaultStatus, entries, projects, bookmarks],
   );
 }
 

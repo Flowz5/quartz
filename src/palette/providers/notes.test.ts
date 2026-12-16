@@ -17,6 +17,7 @@ const ctx = (status: PaletteContext["notes"]["status"] = "ready"): PaletteContex
   machine: { shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/v", projectsDir: null, projectPaths: {} },
   notes: { status, paths: PATHS },
   projects: [],
+  bookmarks: [],
 });
 
 const open = vi.fn(() => Promise.resolve());

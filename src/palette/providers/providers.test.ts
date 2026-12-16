@@ -12,6 +12,7 @@ const ctx: PaletteContext = {
   machine: null,
   notes: { status: "ready", paths: [] },
   projects: [],
+  bookmarks: [],
 };
 
 beforeEach(() => {
@@ -51,8 +52,8 @@ test("les mots-clés trouvent Paramètres et Chemins", () => {
   expect(ids("vault")).toContain("settings:chemins");
 });
 
-test("PROVIDERS : calcul, sections, paramètres, actions, note rapide, notes, projets, agenda, web", () => {
-  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings", "actions", "inbox", "notes", "projects", "entry", "browser"]);
+test("PROVIDERS : calcul, sections, paramètres, actions, note rapide, notes, projets, agenda, favoris, web", () => {
+  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings", "actions", "inbox", "notes", "projects", "entry", "bookmarks", "browser"]);
 });
 
 test("le groupe Web arrive après les résultats locaux", () => {
