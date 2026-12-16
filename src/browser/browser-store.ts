@@ -20,6 +20,8 @@ interface BrowserState {
   /** Adresse à ouvrir dès que la vue crée la page. */
   pending: string | null;
   open(input: string): Promise<void>;
+  /** Recherche sur le web, même si le texte ressemble à une adresse. */
+  searchWeb(query: string): Promise<void>;
   back(): Promise<void>;
   forward(): Promise<void>;
   reload(): Promise<void>;
@@ -42,6 +44,17 @@ export const useBrowser = create<BrowserState>((set, get) => {
     if (entry?.kind === "page") await api.navigate(entry.url).catch(log("navigation"));
   }
 
+  async function go(url: string) {
+    if (get().supported === false) {
+      await openUrl(url).catch(log("ouverture"));
+      return;
+    }
+    localStorage.setItem(LAST_KEY, url);
+    set({ crashed: false });
+    if (!get().created) set({ pending: url });
+    else await api.navigate(url).catch(log("navigation"));
+  }
+
   return {
     supported: null,
     history: EMPTY_HISTORY,
@@ -54,15 +67,11 @@ export const useBrowser = create<BrowserState>((set, get) => {
     async open(input) {
       const target = toTarget(input);
       if (!target) return;
-      const url = target.kind === "url" ? target.url : searchUrl(target.query);
-      if (get().supported === false) {
-        await openUrl(url).catch(log("ouverture"));
-        return;
-      }
-      localStorage.setItem(LAST_KEY, url);
-      set({ crashed: false });
-      if (!get().created) set({ pending: url });
-      else await api.navigate(url).catch(log("navigation"));
+      await go(target.kind === "url" ? target.url : searchUrl(target.query));
+    },
+
+    async searchWeb(query) {
+      if (query.trim()) await go(searchUrl(query.trim()));
     },
 
     back: () => move(-1),

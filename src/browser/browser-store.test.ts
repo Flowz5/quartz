@@ -102,3 +102,8 @@ test("aucune page encore créée : adresse en attente pour la vue", async () => 
   expect(api.navigate).not.toHaveBeenCalled();
   expect(useBrowser.getState().pending).toBe("https://x.fr");
 });
+
+test("recherche explicite, même pour un texte qui ressemble à une adresse", async () => {
+  await useBrowser.getState().searchWeb("doc.rust-lang.org");
+  expect(api.navigate).toHaveBeenCalledWith(searchUrl("doc.rust-lang.org"));
+});

@@ -212,12 +212,13 @@ test("Tab puis Entrée lance l'action secondaire", async () => {
   expect(writeText).toHaveBeenCalledWith("333.333333333");
 });
 
-test("Entrée sans résultat ne fait rien", async () => {
+test("Entrée sur un texte sans résultat local : recherche sur le web", async () => {
   const user = userEvent.setup();
   render(<Shell />);
-  await user.type(screen.getByRole("searchbox"), "zzzzqq{Enter}");
-  expect(screen.getByText("Aucun résultat")).toBeVisible();
-  expect(useShell.getState().section).toBe("home");
+  await user.type(screen.getByRole("searchbox"), "zzzzqq");
+  expect(screen.getByText("Rechercher sur le web : zzzzqq")).toBeVisible();
+  await user.keyboard("{Enter}");
+  expect(useShell.getState().section).toBe("browser");
 });
 
 test("la confirmation reste visible après avoir vidé la saisie", async () => {
