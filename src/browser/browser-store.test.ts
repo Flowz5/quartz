@@ -1,14 +1,22 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { beforeEach, expect, test, vi } from "vitest";
+import { useAuth } from "../account/auth-store";
 import { hideOverlay } from "../app/overlay";
 import { useShell } from "../app/shell-store";
 import { usePalette } from "../palette/palette-store";
 import * as api from "./api";
 import { useBrowser } from "./browser-store";
+import { useBookmarks } from "./bookmarks-store";
 import { initBrowser } from "./init";
 import { searchUrl } from "./model";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(() => Promise.resolve()) }));
+vi.mock("./bookmarks-firestore", () => ({
+  subscribeBookmarks: vi.fn(() => () => {}),
+  newBookmark: vi.fn(() => "id"),
+  renameBookmark: vi.fn(() => Promise.resolve()),
+  deleteBookmark: vi.fn(() => Promise.resolve()),
+}));
 vi.mock("../app/overlay", () => ({ hideOverlay: vi.fn(() => Promise.resolve()) }));
 const listeners = new Map<string, (payload: unknown) => void>();
 vi.mock("./api", () => ({
@@ -130,4 +138,15 @@ test("précédent après un plantage : le message disparaît", async () => {
   useBrowser.getState().setCrashed();
   await useBrowser.getState().forward();
   expect(useBrowser.getState().crashed).toBe(false);
+});
+
+test("favoris suivis pour le compte connecté", () => {
+  useAuth.setState({ user: null });
+  const stop = initBrowser();
+  expect(useBookmarks.getState().uid).toBeNull();
+  useAuth.setState({ user: { uid: "u1", email: null, displayName: null, providers: [] } });
+  expect(useBookmarks.getState().uid).toBe("u1");
+  useAuth.setState({ user: null });
+  expect(useBookmarks.getState().uid).toBeNull();
+  stop();
 });

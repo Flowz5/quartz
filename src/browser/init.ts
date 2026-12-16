@@ -1,7 +1,9 @@
+import { useAuth } from "../account/auth-store";
 import { hideOverlay } from "../app/overlay";
 import { useShell } from "../app/shell-store";
 import { usePalette } from "../palette/palette-store";
 import * as api from "./api";
+import { useBookmarks } from "./bookmarks-store";
 import { useBrowser } from "./browser-store";
 import type { PageState } from "./model";
 
@@ -13,6 +15,16 @@ export function initBrowser(): () => void {
   let disposed = false;
   const on = <T>(name: api.BrowserEventName, cb: (p: T) => void) =>
     void api.onBrowserEvent<T>(name, cb).then((fn) => (disposed ? fn() : cleanups.push(fn)));
+
+  // Favoris : suivis pour le compte connecté.
+  cleanups.push(
+    useAuth.subscribe((s, prev) => {
+      const uid = s.user?.uid ?? null;
+      if (uid !== (prev.user?.uid ?? null)) useBookmarks.getState().resetFor(uid);
+    }),
+  );
+  const user = useAuth.getState().user;
+  if (user) useBookmarks.getState().resetFor(user.uid);
 
   void api.supported().then(
     (supported) => useBrowser.setState({ supported }),
