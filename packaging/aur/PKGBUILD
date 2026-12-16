@@ -1,0 +1,17 @@
+# Maintainer: Flowz5
+# Paquet binaire : reprend le .deb de la Release GitHub. Mise à jour : voir docs/publier.md.
+pkgname=quartz-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Hub desktop en overlay : notes, agenda, projets"
+arch=('x86_64')
+url="https://github.com/Flowz5/quartz"
+license=('custom')
+depends=('webkit2gtk-4.1' 'gtk3')
+options=('!strip' '!debug')
+source=("Quartz_${pkgver}_amd64.deb::https://github.com/Flowz5/quartz/releases/download/v${pkgver}/Quartz_${pkgver}_amd64.deb")
+sha256sums=('SKIP')
+
+package() {
+  bsdtar -xf data.tar.gz -C "$pkgdir"
+}

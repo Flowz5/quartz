@@ -1,0 +1,15 @@
+pkgbase = quartz-bin
+	pkgdesc = Hub desktop en overlay : notes, agenda, projets
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/Flowz5/quartz
+	arch = x86_64
+	license = custom
+	depends = webkit2gtk-4.1
+	depends = gtk3
+	options = !strip
+	options = !debug
+	source = Quartz_0.1.0_amd64.deb::https://github.com/Flowz5/quartz/releases/download/v0.1.0/Quartz_0.1.0_amd64.deb
+	sha256sums = SKIP
+
+pkgname = quartz-bin
