@@ -16,6 +16,7 @@ const ctx = (googleConnected = true): PaletteContext => ({
   machine: null,
   notes: { status: "ready", paths: [] },
   projects: [],
+  bookmarks: [],
 });
 const saveEvent = vi.fn();
 const saveTask = vi.fn();

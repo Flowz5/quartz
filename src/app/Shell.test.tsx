@@ -53,7 +53,7 @@ vi.mock("../settings/api", () => ({
 // mathjs se charge à la première saisie d'un calcul : on le charge une fois avant les tests, sinon
 // l'attente dépasse les délais quand toute la suite tourne en parallèle.
 beforeAll(async () => {
-  await calcProvider.search!("1+1", { auth: { status: "ready", user: null, googleConnected: false }, machine: null, notes: { status: "ready", paths: [] }, projects: [] }, false);
+  await calcProvider.search!("1+1", { auth: { status: "ready", user: null, googleConnected: false }, machine: null, notes: { status: "ready", paths: [] }, projects: [], bookmarks: [] }, false);
 }, 20_000);
 
 beforeEach(() => {

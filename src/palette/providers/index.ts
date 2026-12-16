@@ -1,6 +1,7 @@
 import { calcProvider } from "../calc/provider";
 import type { Provider } from "../types";
 import { actionsProvider } from "./actions";
+import { bookmarksProvider } from "./bookmarks";
 import { browserProvider } from "./browser";
 import { entryProvider } from "./agenda";
 import { inboxProvider, notesProvider } from "./notes";
@@ -19,6 +20,7 @@ export const PROVIDERS: Provider[] = [
   notesProvider,
   projectsProvider,
   entryProvider,
+  bookmarksProvider,
   // En dernier : ne passe jamais devant les résultats locaux.
   browserProvider,
 ];
