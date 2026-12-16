@@ -18,6 +18,8 @@ vi.mock("./api", () => ({
   navigate: vi.fn(() => Promise.resolve()),
   reload: vi.fn(() => Promise.resolve()),
   focusPage: vi.fn(() => Promise.resolve()),
+  back: vi.fn(() => Promise.resolve()),
+  forward: vi.fn(() => Promise.resolve()),
   onBrowserEvent: vi.fn((name: string, cb: (p: unknown) => void) => {
     listeners.set(name, cb);
     return Promise.resolve(() => listeners.delete(name));
@@ -26,10 +28,6 @@ vi.mock("./api", () => ({
 
 const INITIAL = useBrowser.getState();
 const emit = (name: string, payload: unknown) => listeners.get(name)!(payload);
-const visit = (url: string) => {
-  useBrowser.getState().apply({ type: "started", url });
-  useBrowser.getState().apply({ type: "finished", url });
-};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -56,13 +54,27 @@ test("sans page intégrée : navigateur système", async () => {
   expect(api.navigate).not.toHaveBeenCalled();
 });
 
-test("précédent et suivant naviguent vers les pages de l'historique", async () => {
-  visit("https://a/");
-  visit("https://b/");
+test("précédent et suivant passent par l'historique de la page, s'ils sont possibles", async () => {
+  useBrowser.getState().setPage({ url: "https://a/", title: "A", canBack: true, canForward: false });
   await useBrowser.getState().back();
-  expect(api.navigate).toHaveBeenLastCalledWith("https://a/");
+  expect(api.back).toHaveBeenCalled();
   await useBrowser.getState().forward();
-  expect(api.navigate).toHaveBeenLastCalledWith("https://b/");
+  expect(api.forward).not.toHaveBeenCalled();
+});
+
+test("fin de chargement : dernière page enregistrée", () => {
+  useBrowser.getState().setLoading(true, "https://a/");
+  expect(useBrowser.getState().loading).toBe(true);
+  expect(localStorage.getItem("quartz.browser.last")).toBeNull();
+  useBrowser.getState().setLoading(false, "https://a/");
+  expect(useBrowser.getState().loading).toBe(false);
+  expect(localStorage.getItem("quartz.browser.last")).toBe("https://a/");
+});
+
+test("ouvrir dans le navigateur : adresse courante", async () => {
+  useBrowser.getState().setPage({ url: "https://a/", title: null, canBack: false, canForward: false });
+  await useBrowser.getState().external();
+  expect(openUrl).toHaveBeenCalledWith("https://a/");
 });
 
 test("recharger après un plantage", async () => {
@@ -75,11 +87,12 @@ test("recharger après un plantage", async () => {
 test("événements de la page", async () => {
   const stop = initBrowser();
   await vi.waitFor(() => expect(listeners.size).toBeGreaterThan(5));
-  emit("url", { url: "https://a/", provisional: false });
   emit("loading", { loading: true, url: "https://a/" });
+  expect(useBrowser.getState().loading).toBe(true);
+  emit("history", { url: "https://a/", title: "A", canBack: true, canForward: false });
+  expect(useBrowser.getState().page).toEqual({ url: "https://a/", title: "A", canBack: true, canForward: false });
   emit("loading", { loading: false, url: "https://a/" });
-  emit("title", "A");
-  expect(useBrowser.getState().history.entries).toEqual([{ kind: "page", url: "https://a/", title: "A" }]);
+  expect(useBrowser.getState().loading).toBe(false);
   emit("key", "hide");
   expect(hideOverlay).toHaveBeenCalled();
   emit("key", "palette");

@@ -1,14 +1,17 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { create } from "zustand";
 import * as api from "./api";
-import { canGo, current, EMPTY_HISTORY, reduce, searchUrl, toTarget, type History, type HistoryEvent } from "./model";
+import { EMPTY_PAGE, searchUrl, toTarget, type PageState } from "./model";
 
 export const LAST_KEY = "quartz.browser.last";
 
 interface BrowserState {
   /** Page intégrée disponible ; null tant que Rust n'a pas répondu. */
   supported: boolean | null;
-  history: History;
+  /** État de navigation reçu de la page (adresse, titre, précédent/suivant). */
+  page: PageState;
+  /** Une page est en cours de chargement. */
+  loading: boolean;
   /** Média coupé pour la session après un plantage. */
   mediaOff: boolean;
   /** La page a planté (média déjà coupé). */
@@ -26,7 +29,9 @@ interface BrowserState {
   forward(): Promise<void>;
   reload(): Promise<void>;
   external(): Promise<void>;
-  apply(ev: HistoryEvent): void;
+  setPage(page: PageState): void;
+  /** Début ou fin de chargement ; à la fin, l'adresse devient la dernière page. */
+  setLoading(loading: boolean, url: string): void;
   setMediaOff(): void;
   setCrashed(): void;
   focusAddress(): void;
@@ -35,15 +40,6 @@ interface BrowserState {
 const log = (what: string) => (e: unknown) => console.error(`Navigateur, ${what} :`, e);
 
 export const useBrowser = create<BrowserState>((set, get) => {
-  async function move(delta: -1 | 1) {
-    const h = get().history;
-    if (!canGo(h, delta)) return;
-    const next = reduce(h, { type: "move", delta });
-    set({ history: next });
-    const entry = current(next);
-    if (entry?.kind === "page") await api.navigate(entry.url).catch(log("navigation"));
-  }
-
   async function go(url: string) {
     if (get().supported === false) {
       await openUrl(url).catch(log("ouverture"));
@@ -57,7 +53,8 @@ export const useBrowser = create<BrowserState>((set, get) => {
 
   return {
     supported: null,
-    history: EMPTY_HISTORY,
+    page: EMPTY_PAGE,
+    loading: false,
     mediaOff: false,
     crashed: false,
     addressFocus: 0,
@@ -74,8 +71,13 @@ export const useBrowser = create<BrowserState>((set, get) => {
       if (query.trim()) await go(searchUrl(query.trim()));
     },
 
-    back: () => move(-1),
-    forward: () => move(1),
+    async back() {
+      if (get().page.canBack) await api.back().catch(log("précédent"));
+    },
+
+    async forward() {
+      if (get().page.canForward) await api.forward().catch(log("suivant"));
+    },
 
     async reload() {
       set({ crashed: false });
@@ -83,14 +85,15 @@ export const useBrowser = create<BrowserState>((set, get) => {
     },
 
     async external() {
-      const entry = current(get().history);
-      if (entry?.kind === "page") await openUrl(entry.url).catch(log("ouverture"));
+      const { url } = get().page;
+      if (url) await openUrl(url).catch(log("ouverture"));
     },
 
-    apply(ev) {
-      const history = reduce(get().history, ev);
-      set({ history });
-      if (ev.type === "finished" && ev.url) localStorage.setItem(LAST_KEY, ev.url);
+    setPage: (page) => set({ page }),
+
+    setLoading(loading, url) {
+      set({ loading });
+      if (!loading && url) localStorage.setItem(LAST_KEY, url);
     },
 
     setMediaOff: () => set({ mediaOff: true }),

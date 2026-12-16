@@ -5,7 +5,6 @@ import { usePalette } from "../palette/palette-store";
 import * as api from "./api";
 import { BrowserView } from "./BrowserView";
 import { useBrowser } from "./browser-store";
-import { EMPTY_HISTORY } from "./model";
 
 vi.mock("./api", () => ({
   supported: vi.fn(() => Promise.resolve(true)),
@@ -48,11 +47,28 @@ test("Entrée dans l'adresse ouvre la saisie", async () => {
   expect(open).toHaveBeenCalledWith("doc.rust-lang.org");
 });
 
-test("précédent désactivé sans historique ; URL courante affichée", () => {
-  useBrowser.setState({ history: { ...EMPTY_HISTORY, entries: [{ kind: "page", url: "https://a/" }], index: 0 } });
+test("aucun état reçu : précédent et suivant désactivés", () => {
   render(<BrowserView />);
   expect(screen.getByRole("button", { name: "Précédent" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Suivant" })).toBeDisabled();
+});
+
+test("état de la page : adresse affichée, boutons selon l'historique de la page", () => {
+  useBrowser.setState({ page: { url: "https://a/", title: "A", canBack: true, canForward: false } });
+  render(<BrowserView />);
   expect(screen.getByRole("textbox", { name: "Adresse" })).toHaveValue("https://a/");
+  expect(screen.getByRole("button", { name: "Précédent" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Suivant" })).toBeDisabled();
+});
+
+test("saisie en cours : un changement d'adresse de la page ne l'écrase pas", async () => {
+  useBrowser.setState({ page: { url: "https://a/", title: null, canBack: false, canForward: false } });
+  render(<BrowserView />);
+  const field = screen.getByRole("textbox", { name: "Adresse" });
+  await userEvent.clear(field);
+  await userEvent.type(field, "abc");
+  act(() => useBrowser.setState({ page: { url: "https://b/", title: null, canBack: true, canForward: false } }));
+  expect(field).toHaveValue("abc");
 });
 
 test("plantage : message et Recharger", async () => {
