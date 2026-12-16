@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useNotes } from "../notes/notes-store";
+import { isDirty, useNotes } from "../notes/notes-store";
 import { useWorkspace } from "../projects/workspace/workspace-store";
 import * as api from "./api";
 import { isNewer } from "./version";
@@ -14,6 +14,8 @@ interface UpdateState {
   /** Bandeau fermé par « Plus tard » (jusqu'au prochain lancement). */
   dismissed: boolean;
   phase: UpdatePhase;
+  /** Raison de la confirmation : note non enregistrable, ou onglets de projet modifiés. */
+  confirm: "note" | "drafts" | null;
   /** Pourcentage téléchargé ; null si la taille est inconnue. */
   progress: number | null;
   error: string | null;
@@ -27,6 +29,22 @@ interface UpdateState {
 
 // Mise à jour trouvée par le plugin (Windows, AppImage), gardée pour `install`.
 let pending: api.Update | null = null;
+let installing = false;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Enregistre la note ouverte (en attendant un enregistrement déjà en cours, 5 s au plus) et
+ *  l'état local des projets. Renvoie ce qui serait perdu ou à retrouver après la relance. */
+async function saveWork(): Promise<"note" | "drafts" | null> {
+  const notes = useNotes.getState();
+  await notes.flush();
+  for (let i = 0; i < 100 && useNotes.getState().note?.saving; i++) await sleep(50);
+  const note = useNotes.getState().note;
+  const workspace = useWorkspace.getState();
+  workspace.persistNow();
+  if (note && (note.saving || note.conflict || note.error || isDirty(note))) return "note";
+  return workspace.hasDrafts() ? "drafts" : null;
+}
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -36,6 +54,7 @@ export const useUpdate = create<UpdateState>((set, get) => ({
   available: null,
   dismissed: false,
   phase: "idle",
+  confirm: null,
   progress: null,
   error: null,
   manual: null,
@@ -71,33 +90,40 @@ export const useUpdate = create<UpdateState>((set, get) => ({
   },
 
   async install(force = false) {
-    if (!pending || get().phase === "downloading" || get().phase === "installing") return;
-    await useNotes.getState().flush();
-    const workspace = useWorkspace.getState();
-    workspace.persistNow();
-    if (workspace.hasDrafts() && !force) {
-      set({ phase: "confirm" });
-      return;
-    }
-    set({ phase: "downloading", progress: null, error: null });
-    let total = 0;
-    let received = 0;
+    // Verrou synchrone : un double clic ne lance pas deux installations.
+    if (!pending || installing) return;
+    installing = true;
     try {
-      await pending.downloadAndInstall((e) => {
+      // Avant le téléchargement : ce qui ne pourra pas être retrouvé après la relance.
+      const blocker = await saveWork();
+      if (blocker && !force) {
+        set({ phase: "confirm", confirm: blocker });
+        return;
+      }
+      set({ phase: "downloading", confirm: null, progress: null, error: null });
+      let total = 0;
+      let received = 0;
+      await pending.download((e) => {
         if (e.event === "Started") total = e.data.contentLength ?? 0;
         else if (e.event === "Progress") {
           received += e.data.chunkLength;
           if (total > 0) set({ progress: Math.min(100, Math.round((received / total) * 100)) });
-        } else if (e.event === "Finished") set({ phase: "installing" });
+        }
       });
+      // L'overlay est resté utilisable pendant le téléchargement : on réenregistre juste avant
+      // l'installation, qui quitte le processus (Windows) ou précède la relance (AppImage).
       set({ phase: "installing" });
+      await saveWork();
+      await pending.install();
       await api.relaunch();
     } catch (e) {
       set({ phase: "error", error: message(e) });
+    } finally {
+      installing = false;
     }
   },
 
-  cancel: () => set({ phase: "idle" }),
+  cancel: () => set({ phase: "idle", confirm: null }),
 
   dismiss: () => set({ dismissed: true }),
 }));

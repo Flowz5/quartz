@@ -1,9 +1,7 @@
 //! Mises à jour : type d'installation et dernière version publiée.
 
-use std::ffi::OsStr;
-use std::path::Path;
-
 use serde::Serialize;
+use tauri::utils::config::BundleType;
 
 #[derive(Serialize, PartialEq, Debug, Clone, Copy)]
 #[serde(rename_all = "lowercase")]
@@ -18,24 +16,19 @@ pub enum InstallKind {
 pub const LATEST_JSON: &str =
     "https://github.com/Flowz5/quartz/releases/latest/download/latest.json";
 
-/// Comment Quartz a été installé : décide de la façon de se mettre à jour.
-/// `Dev` : binaire de développement (compilé en debug ou lancé depuis un dossier `target`).
-/// `Package` : Linux installé par .deb, .rpm ou l'AUR (la mise à jour intégrée ne sait pas
-/// remplacer un paquet système).
-pub fn install_kind(
-    exe: &Path,
-    appimage: Option<&OsStr>,
-    debug: bool,
-    windows: bool,
-) -> InstallKind {
-    if debug || exe.components().any(|c| c.as_os_str() == "target") {
-        InstallKind::Dev
-    } else if windows {
-        InstallKind::Windows
-    } else if appimage.is_some_and(|a| !a.is_empty()) {
-        InstallKind::Appimage
-    } else {
-        InstallKind::Package
+/// Comment Quartz a été installé, d'après le type de paquet que Tauri inscrit dans le binaire
+/// à l'empaquetage (et non d'après l'environnement, qu'un autre programme peut avoir laissé).
+/// `Dev` : compilé en debug ou binaire non empaqueté (`target/`). `Package` : .deb, .rpm ou
+/// AUR (la mise à jour intégrée ne doit pas remplacer un paquet système).
+pub fn install_kind(bundle: Option<BundleType>, debug: bool) -> InstallKind {
+    if debug {
+        return InstallKind::Dev;
+    }
+    match bundle {
+        Some(BundleType::AppImage) => InstallKind::Appimage,
+        Some(BundleType::Nsis | BundleType::Msi) => InstallKind::Windows,
+        Some(BundleType::Deb | BundleType::Rpm | BundleType::Pacman) => InstallKind::Package,
+        _ => InstallKind::Dev,
     }
 }
 
@@ -54,15 +47,11 @@ pub struct UpdateInfo {
 
 #[tauri::command]
 pub fn update_info(app: tauri::AppHandle) -> UpdateInfo {
-    let exe = std::env::current_exe().unwrap_or_default();
-    let appimage = std::env::var_os("APPIMAGE");
     UpdateInfo {
         version: app.package_info().version.to_string(),
         kind: install_kind(
-            &exe,
-            appimage.as_deref(),
+            tauri::utils::platform::bundle_type(),
             cfg!(debug_assertions),
-            cfg!(windows),
         ),
     }
 }
@@ -93,63 +82,36 @@ pub async fn update_latest() -> Result<Option<String>, String> {
 mod tests {
     use super::*;
 
-    fn kind(exe: &str, appimage: Option<&str>, debug: bool, windows: bool) -> InstallKind {
-        install_kind(Path::new(exe), appimage.map(OsStr::new), debug, windows)
-    }
-
     #[test]
     fn dev_si_debug() {
-        assert_eq!(kind("/usr/bin/quartz", None, true, false), InstallKind::Dev);
+        assert_eq!(install_kind(Some(BundleType::Deb), true), InstallKind::Dev);
     }
 
     #[test]
-    fn dev_si_dossier_target() {
-        assert_eq!(
-            kind(
-                "/home/x/quartz/src-tauri/target/release/quartz",
-                None,
-                false,
-                false
-            ),
-            InstallKind::Dev
-        );
+    fn dev_si_binaire_non_empaquete() {
+        assert_eq!(install_kind(None, false), InstallKind::Dev);
     }
 
     #[test]
     fn appimage() {
         assert_eq!(
-            kind(
-                "/tmp/.mount_Quartz/usr/bin/quartz",
-                Some("/home/x/Quartz.AppImage"),
-                false,
-                false
-            ),
+            install_kind(Some(BundleType::AppImage), false),
             InstallKind::Appimage
         );
     }
 
     #[test]
-    fn appimage_vide_ignore() {
-        assert_eq!(
-            kind("/usr/bin/quartz", Some(""), false, false),
-            InstallKind::Package
-        );
-    }
-
-    #[test]
-    fn paquet_systeme() {
-        assert_eq!(
-            kind("/usr/bin/quartz", None, false, false),
-            InstallKind::Package
-        );
+    fn paquets_systeme() {
+        for b in [BundleType::Deb, BundleType::Rpm, BundleType::Pacman] {
+            assert_eq!(install_kind(Some(b), false), InstallKind::Package);
+        }
     }
 
     #[test]
     fn windows() {
-        assert_eq!(
-            kind(r"C:\Program Files\Quartz\quartz.exe", None, false, true),
-            InstallKind::Windows
-        );
+        for b in [BundleType::Nsis, BundleType::Msi] {
+            assert_eq!(install_kind(Some(b), false), InstallKind::Windows);
+        }
     }
 
     #[test]

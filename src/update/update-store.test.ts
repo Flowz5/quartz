@@ -11,21 +11,26 @@ vi.mock("./api", () => ({
   checkUpdate: vi.fn(),
   relaunch: vi.fn(() => Promise.resolve()),
 }));
-vi.mock("../notes/notes-store", () => ({ useNotes: { getState: vi.fn() } }));
+vi.mock("../notes/notes-store", () => ({
+  useNotes: { getState: vi.fn() },
+  isDirty: (n: { text: string; savedText: string }) => n.text !== n.savedText,
+}));
 vi.mock("../projects/workspace/workspace-store", () => ({ useWorkspace: { getState: vi.fn() } }));
 
 const INITIAL = useUpdate.getState();
 const order: string[] = [];
+let note: Record<string, unknown> | null = null;
 const flush = vi.fn(async () => void order.push("flush"));
-const persistNow = vi.fn();
+const persistNow = vi.fn(() => void order.push("persist"));
 const hasDrafts = vi.fn(() => false);
 
 function info(kind: "dev" | "appimage" | "windows" | "package") {
   vi.mocked(api.getUpdateInfo).mockResolvedValue({ version: "0.1.0", kind });
 }
 
-function pluginUpdate(version: string, download = vi.fn(async () => void order.push("download"))) {
-  vi.mocked(api.checkUpdate).mockResolvedValue({ version, downloadAndInstall: download } as never);
+function pluginUpdate(version: string, download = vi.fn(async (_cb?: (e: unknown) => void) => void order.push("download"))) {
+  const install = vi.fn(async () => void order.push("install"));
+  vi.mocked(api.checkUpdate).mockResolvedValue({ version, download, install } as never);
   return download;
 }
 
@@ -34,7 +39,8 @@ beforeEach(() => {
   order.length = 0;
   hasDrafts.mockReturnValue(false);
   useUpdate.setState(INITIAL, true);
-  vi.mocked(useNotes.getState).mockReturnValue({ flush } as never);
+  note = null;
+  vi.mocked(useNotes.getState).mockImplementation(() => ({ flush, note }) as never);
   vi.mocked(useWorkspace.getState).mockReturnValue({ persistNow, hasDrafts } as never);
 });
 
@@ -98,8 +104,7 @@ test("install : notes enregistrées avant le téléchargement, puis relance", as
   pluginUpdate("0.2.0");
   await useUpdate.getState().check(false);
   await useUpdate.getState().install();
-  expect(order).toEqual(["flush", "download"]);
-  expect(persistNow).toHaveBeenCalled();
+  expect(order).toEqual(["flush", "persist", "download", "flush", "persist", "install"]);
   expect(api.relaunch).toHaveBeenCalled();
 });
 
@@ -110,6 +115,7 @@ test("install : un brouillon de projet demande confirmation", async () => {
   await useUpdate.getState().check(false);
   await useUpdate.getState().install();
   expect(useUpdate.getState().phase).toBe("confirm");
+  expect(useUpdate.getState().confirm).toBe("drafts");
   expect(download).not.toHaveBeenCalled();
   await useUpdate.getState().install(true);
   expect(download).toHaveBeenCalled();
@@ -140,4 +146,34 @@ test("install : échec affiché", async () => {
   expect(useUpdate.getState().phase).toBe("error");
   expect(useUpdate.getState().error).toBe("signature invalide");
   expect(api.relaunch).not.toHaveBeenCalled();
+});
+
+test("install : note impossible à enregistrer (conflit) → confirmation", async () => {
+  info("appimage");
+  const download = pluginUpdate("0.2.0");
+  note = { text: "b", savedText: "a", saving: false, conflict: true, error: null };
+  await useUpdate.getState().check(false);
+  await useUpdate.getState().install();
+  expect(useUpdate.getState().phase).toBe("confirm");
+  expect(useUpdate.getState().confirm).toBe("note");
+  expect(download).not.toHaveBeenCalled();
+});
+
+test("install : attend la fin d'un enregistrement de note en cours", async () => {
+  info("appimage");
+  pluginUpdate("0.2.0");
+  note = { text: "a", savedText: "a", saving: true, conflict: false, error: null };
+  setTimeout(() => (note = { ...note!, saving: false }), 80);
+  await useUpdate.getState().check(false);
+  await useUpdate.getState().install();
+  expect(order.indexOf("download")).toBeGreaterThan(-1);
+  expect(useUpdate.getState().phase).not.toBe("confirm");
+});
+
+test("install : double clic → un seul téléchargement", async () => {
+  info("appimage");
+  const download = pluginUpdate("0.2.0");
+  await useUpdate.getState().check(false);
+  await Promise.all([useUpdate.getState().install(), useUpdate.getState().install()]);
+  expect(download).toHaveBeenCalledTimes(1);
 });

@@ -45,7 +45,7 @@ test("Plus tard masque le bandeau", async () => {
 });
 
 test("confirmation : brouillons de projet", async () => {
-  useUpdate.setState({ available: "0.2.0", phase: "confirm" });
+  useUpdate.setState({ available: "0.2.0", phase: "confirm", confirm: "drafts" });
   render(<UpdateBanner />);
   expect(screen.getByText("Des fichiers de projet ne sont pas enregistrés.")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Installer quand même" }));
@@ -68,4 +68,11 @@ test("téléchargement, installation, erreur", () => {
   rerender(<UpdateBanner />);
   expect(screen.getByText("Mise à jour impossible : signature invalide")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Plus tard" })).toBeInTheDocument();
+});
+
+test("confirmation : note impossible à enregistrer", () => {
+  useUpdate.setState({ available: "0.2.0", phase: "confirm", confirm: "note" });
+  render(<UpdateBanner />);
+  expect(screen.getByText("La note ouverte n'a pas pu être enregistrée.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Installer quand même" })).toBeInTheDocument();
 });

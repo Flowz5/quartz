@@ -6,14 +6,15 @@ import { useUpdate } from "./update-store";
 
 /** Bandeau persistant en bas de l'overlay quand une nouvelle version est publiée. */
 export function UpdateBanner() {
-  const { available, dismissed, kind, phase, progress, error, install, cancel, dismiss } = useUpdate();
+  const { available, dismissed, kind, phase, confirm, progress, error, install, cancel, dismiss } = useUpdate();
   if (!available || dismissed) return null;
 
   let text = `Quartz ${available} est disponible`;
   let actions: { label: string; run(): void }[] = [];
   const later = { label: "Plus tard", run: dismiss };
   if (phase === "confirm") {
-    text = "Des fichiers de projet ne sont pas enregistrés.";
+    text =
+      confirm === "note" ? "La note ouverte n'a pas pu être enregistrée." : "Des fichiers de projet ne sont pas enregistrés.";
     actions = [
       { label: "Installer quand même", run: () => void install(true) },
       { label: "Annuler", run: cancel },
