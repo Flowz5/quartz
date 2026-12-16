@@ -15,6 +15,10 @@ interface BrowserState {
   crashed: boolean;
   /** Incrémenté pour donner le focus à la barre d'adresse. */
   addressFocus: number;
+  /** La page native existe (créée par la vue, qui seule connaît la zone). */
+  created: boolean;
+  /** Adresse à ouvrir dès que la vue crée la page. */
+  pending: string | null;
   open(input: string): Promise<void>;
   back(): Promise<void>;
   forward(): Promise<void>;
@@ -44,6 +48,8 @@ export const useBrowser = create<BrowserState>((set, get) => {
     mediaOff: false,
     crashed: false,
     addressFocus: 0,
+    created: false,
+    pending: null,
 
     async open(input) {
       const target = toTarget(input);
@@ -55,7 +61,8 @@ export const useBrowser = create<BrowserState>((set, get) => {
       }
       localStorage.setItem(LAST_KEY, url);
       set({ crashed: false });
-      await api.navigate(url).catch(log("navigation"));
+      if (!get().created) set({ pending: url });
+      else await api.navigate(url).catch(log("navigation"));
     },
 
     back: () => move(-1),

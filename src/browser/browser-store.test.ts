@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   listeners.clear();
-  useBrowser.setState({ ...INITIAL, supported: true }, true);
+  useBrowser.setState({ ...INITIAL, supported: true, created: true }, true);
 });
 
 test("ouvrir une adresse : navigation et dernière page enregistrée", async () => {
@@ -94,4 +94,11 @@ test("événements de la page", async () => {
   emit("crashed", null);
   expect(useBrowser.getState().crashed).toBe(true);
   stop();
+});
+
+test("aucune page encore créée : adresse en attente pour la vue", async () => {
+  useBrowser.setState({ created: false });
+  await useBrowser.getState().open("x.fr");
+  expect(api.navigate).not.toHaveBeenCalled();
+  expect(useBrowser.getState().pending).toBe("https://x.fr");
 });
