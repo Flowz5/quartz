@@ -9,6 +9,7 @@ import { useMachineSettings } from "./machine-store";
 import { BUTTON, ShortcutField } from "./ShortcutField";
 import { Group, Row, Switch } from "./ui";
 import { waylandHelp } from "./wayland-help";
+import { VersionRow } from "../update/VersionRow";
 
 function WaylandHelpBlock({ compositor }: { compositor: api.SessionInfo["compositor"] }) {
   const help = waylandHelp(compositor);
@@ -118,6 +119,7 @@ export function SettingsView() {
             onChange={(v) => run(api.setHideOnBlur(v))}
           />
         </Row>
+        <VersionRow />
       </Group>
 
       <Group id="chemins" title="Chemins">

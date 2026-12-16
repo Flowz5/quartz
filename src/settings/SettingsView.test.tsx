@@ -7,6 +7,7 @@ import { useShell } from "../app/shell-store";
 import * as api from "./api";
 import { useMachineSettings } from "./machine-store";
 import { SettingsView } from "./SettingsView";
+import { useUpdate } from "../update/update-store";
 
 vi.mock("../app/overlay", () => ({
   hideOverlay: vi.fn(() => Promise.resolve()),
@@ -25,6 +26,9 @@ vi.mock("./api", () => ({
   pickFolder: vi.fn(),
 }));
 
+const UPDATE = useUpdate.getState();
+const check = vi.fn(async (_manual: boolean) => {});
+
 const SETTINGS: api.MachineSettings = {
   shortcut: null, autostart: true, hideOnBlur: true, vaultPath: "/home/moi/vault", projectsDir: null, projectPaths: {},
 };
@@ -37,6 +41,7 @@ beforeEach(() => {
   useMachineSettings.setState({ settings: null });
   vi.mocked(api.getMachineSettings).mockResolvedValue(SETTINGS);
   vi.mocked(api.getSessionInfo).mockResolvedValue(X11);
+  useUpdate.setState({ ...UPDATE, check, current: "0.1.0", kind: "appimage" }, true);
 });
 
 test("affiche les réglages chargés", async () => {
@@ -136,4 +141,24 @@ test("pendant une recherche, le défilement attend que l'onglet soit de nouveau 
   act(() => useShell.setState({ query: "" }));
   await waitFor(() => expect(scroll).toHaveBeenCalled());
   expect(scroll.mock.contexts[0]).toHaveAttribute("id", "settings-comptes");
+});
+
+test("version et recherche de mise à jour", async () => {
+  render(<SettingsView />);
+  expect(await screen.findByText("Version 0.1.0")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Rechercher une mise à jour" }));
+  expect(check).toHaveBeenCalledWith(true);
+  act(() => useUpdate.setState({ manual: "uptodate" }));
+  expect(screen.getByText("Quartz est à jour")).toBeInTheDocument();
+  act(() => useUpdate.setState({ manual: "failed" }));
+  expect(screen.getByText("Vérification impossible")).toBeInTheDocument();
+  act(() => useUpdate.setState({ manual: null, available: "0.2.0" }));
+  expect(screen.getByText("Quartz 0.2.0 est disponible")).toBeInTheDocument();
+});
+
+test("binaire de développement : pas de recherche", async () => {
+  useUpdate.setState({ kind: "dev" });
+  render(<SettingsView />);
+  expect(await screen.findByText("Version 0.1.0 (développement)")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Rechercher une mise à jour" })).toBeNull();
 });
