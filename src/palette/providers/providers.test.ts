@@ -51,6 +51,12 @@ test("les mots-clés trouvent Paramètres et Chemins", () => {
   expect(ids("vault")).toContain("settings:chemins");
 });
 
-test("PROVIDERS : calcul, sections, paramètres, actions, note rapide, notes, projets, agenda", () => {
-  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings", "actions", "inbox", "notes", "projects", "entry"]);
+test("PROVIDERS : calcul, sections, paramètres, actions, note rapide, notes, projets, agenda, web", () => {
+  expect(PROVIDERS.map((p) => p.id)).toEqual(["calc", "sections", "settings", "actions", "inbox", "notes", "projects", "entry", "browser"]);
+});
+
+test("le groupe Web arrive après les résultats locaux", () => {
+  const groups = search("paramètres", PROVIDERS, ctx, {}, 0).groups;
+  expect(groups[groups.length - 1]?.title).toBe("Web");
+  expect(groups.length).toBeGreaterThan(1);
 });

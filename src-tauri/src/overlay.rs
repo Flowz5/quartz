@@ -3,7 +3,7 @@ use crate::session::{self, Compositor};
 
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Monitor, PhysicalPosition,
-    PhysicalSize, Size, WebviewWindow,
+    PhysicalSize, Size, Window,
 };
 
 /// Libellé de la fenêtre overlay dans tauri.conf.json.
@@ -55,9 +55,10 @@ pub fn toggle_action(visible: bool, focused: bool) -> ToggleAction {
     }
 }
 
-fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    app.get_webview_window(MAIN)
-        .ok_or(tauri::Error::WindowNotFound)
+/// Fenêtre de l'overlay. `get_window` et non `get_webview_window` : ce dernier renvoie `None`
+/// dès qu'une page enfant (navigateur) est ajoutée à la fenêtre.
+fn window(app: &AppHandle) -> tauri::Result<Window> {
+    app.get_window(MAIN).ok_or(tauri::Error::WindowNotFound)
 }
 
 /// Écran sous le curseur, sinon l'écran principal.
@@ -80,6 +81,11 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     win.show()?;
     win.unminimize()?;
     win.set_focus()?;
+    // Le clavier revient à l'interface de Quartz, même si la page du navigateur l'avait au
+    // moment du masquage (sinon GTK la refocalise et la palette ne reçoit rien).
+    if let Some(main) = app.get_webview(MAIN) {
+        let _ = main.set_focus();
+    }
     win.emit(SHOWN_EVENT, ())?;
     Ok(())
 }
@@ -89,7 +95,7 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
 ///   `center` du compositeur s'occupe de la position.
 /// - Autres Wayland : position du curseur inconnue (tao renvoie 0,0), donc écran d'origine.
 /// - X11 / Windows : écran du curseur.
-fn fit_to_screen(app: &AppHandle, win: &WebviewWindow) -> tauri::Result<()> {
+fn fit_to_screen(app: &AppHandle, win: &Window) -> tauri::Result<()> {
     if session::current_is_wayland()
         && session::current_compositor() == Compositor::Hyprland
         && let Some((mw, mh)) = hyprland::query_monitors()
@@ -113,14 +119,7 @@ fn fit_to_screen(app: &AppHandle, win: &WebviewWindow) -> tauri::Result<()> {
 /// Linux (GTK) : tao reconvertit toute valeur physique avec l'échelle *courante* de la
 /// fenêtre, on lui passe donc du logique. Windows : on applique en physique, d'après l'échelle
 /// de l'écran cible, la position d'abord pour que le changement de DPI précède le dimensionnement.
-fn apply_geometry(
-    win: &WebviewWindow,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    scale: f64,
-) -> tauri::Result<()> {
+fn apply_geometry(win: &Window, x: f64, y: f64, w: f64, h: f64, scale: f64) -> tauri::Result<()> {
     if cfg!(windows) {
         win.set_position(PhysicalPosition::new(
             (x * scale).round() as i32,
@@ -139,7 +138,7 @@ fn apply_geometry(
 /// Fixe la taille de l'overlay. Les compositeurs Wayland (Hyprland notamment) ignorent une
 /// simple demande de taille une fois la fenêtre déjà affichée une fois, mais imposent les
 /// contraintes min/max : on pose donc min = max = taille voulue, puis la taille.
-fn lock_size(win: &WebviewWindow, size: Size) -> tauri::Result<()> {
+fn lock_size(win: &Window, size: Size) -> tauri::Result<()> {
     win.set_min_size(Some(size))?;
     win.set_max_size(Some(size))?;
     win.set_size(size)

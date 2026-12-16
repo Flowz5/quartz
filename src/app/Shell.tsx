@@ -60,6 +60,12 @@ export function Shell() {
     };
   }, [setSection]);
 
+  // Focus demandé ailleurs (raccourci Ctrl+K relayé par la page du navigateur).
+  const paletteFocus = useShell((s) => s.paletteFocus);
+  useEffect(() => {
+    if (paletteFocus > 0) paletteRef.current?.focus();
+  }, [paletteFocus]);
+
   // Échap : vide la saisie, puis masque. Ctrl+K : retour dans la palette.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -90,8 +96,8 @@ export function Shell() {
         )}
         <UpdateBanner />
         {/* Indication brève (« Copié », « Ajouté à Inbox »), visible quelle que soit la vue. */}
-        {flash && (
-          <div role="status" className="absolute right-4 bottom-4 rounded-md border border-q-border bg-q-surface-2 px-2.5 py-1 text-xs text-q-text-2">
+        {flash && section !== "browser" && (
+          <div role="status" aria-label="Indication" className="absolute right-4 bottom-4 rounded-md border border-q-border bg-q-surface-2 px-2.5 py-1 text-xs text-q-text-2">
             {flash}
           </div>
         )}

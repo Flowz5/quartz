@@ -1,0 +1,110 @@
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { beforeEach, expect, test, vi } from "vitest";
+import { hideOverlay } from "../app/overlay";
+import { useShell } from "../app/shell-store";
+import { usePalette } from "../palette/palette-store";
+import * as api from "./api";
+import { useBrowser } from "./browser-store";
+import { initBrowser } from "./init";
+import { searchUrl } from "./model";
+
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(() => Promise.resolve()) }));
+vi.mock("../app/overlay", () => ({ hideOverlay: vi.fn(() => Promise.resolve()) }));
+const listeners = new Map<string, (payload: unknown) => void>();
+vi.mock("./api", () => ({
+  supported: vi.fn(() => Promise.resolve(true)),
+  show: vi.fn(() => Promise.resolve()),
+  hide: vi.fn(() => Promise.resolve()),
+  navigate: vi.fn(() => Promise.resolve()),
+  reload: vi.fn(() => Promise.resolve()),
+  focusPage: vi.fn(() => Promise.resolve()),
+  onBrowserEvent: vi.fn((name: string, cb: (p: unknown) => void) => {
+    listeners.set(name, cb);
+    return Promise.resolve(() => listeners.delete(name));
+  }),
+}));
+
+const INITIAL = useBrowser.getState();
+const emit = (name: string, payload: unknown) => listeners.get(name)!(payload);
+const visit = (url: string) => {
+  useBrowser.getState().apply({ type: "started", url });
+  useBrowser.getState().apply({ type: "finished", url });
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  listeners.clear();
+  useBrowser.setState({ ...INITIAL, supported: true, created: true }, true);
+});
+
+test("ouvrir une adresse : navigation et dernière page enregistrée", async () => {
+  await useBrowser.getState().open("doc.rust-lang.org");
+  expect(api.navigate).toHaveBeenCalledWith("https://doc.rust-lang.org");
+  expect(localStorage.getItem("quartz.browser.last")).toBe("https://doc.rust-lang.org");
+});
+
+test("ouvrir une recherche : page DuckDuckGo", async () => {
+  await useBrowser.getState().open("tauri webview");
+  expect(api.navigate).toHaveBeenCalledWith(searchUrl("tauri webview"));
+});
+
+test("sans page intégrée : navigateur système", async () => {
+  useBrowser.setState({ supported: false });
+  await useBrowser.getState().open("x.fr");
+  expect(openUrl).toHaveBeenCalledWith("https://x.fr");
+  expect(api.navigate).not.toHaveBeenCalled();
+});
+
+test("précédent et suivant naviguent vers les pages de l'historique", async () => {
+  visit("https://a/");
+  visit("https://b/");
+  await useBrowser.getState().back();
+  expect(api.navigate).toHaveBeenLastCalledWith("https://a/");
+  await useBrowser.getState().forward();
+  expect(api.navigate).toHaveBeenLastCalledWith("https://b/");
+});
+
+test("recharger après un plantage", async () => {
+  useBrowser.getState().setCrashed();
+  await useBrowser.getState().reload();
+  expect(useBrowser.getState().crashed).toBe(false);
+  expect(api.reload).toHaveBeenCalled();
+});
+
+test("événements de la page", async () => {
+  const stop = initBrowser();
+  await vi.waitFor(() => expect(listeners.size).toBeGreaterThan(5));
+  emit("url", { url: "https://a/", provisional: false });
+  emit("loading", { loading: true, url: "https://a/" });
+  emit("loading", { loading: false, url: "https://a/" });
+  emit("title", "A");
+  expect(useBrowser.getState().history.entries).toEqual([{ kind: "page", url: "https://a/", title: "A" }]);
+  emit("key", "hide");
+  expect(hideOverlay).toHaveBeenCalled();
+  emit("key", "palette");
+  expect(useShell.getState().paletteFocus).toBe(1);
+  emit("key", "address");
+  expect(useBrowser.getState().addressFocus).toBe(1);
+  emit("download", { name: "a.pdf", ok: true });
+  expect(usePalette.getState().flash).toBe("Téléchargé : a.pdf");
+  emit("download", { name: "b.zip", ok: false });
+  expect(usePalette.getState().flash).toBe("Téléchargement échoué : b.zip");
+  emit("media-off", null);
+  expect(useBrowser.getState().mediaOff).toBe(true);
+  emit("crashed", null);
+  expect(useBrowser.getState().crashed).toBe(true);
+  stop();
+});
+
+test("aucune page encore créée : adresse en attente pour la vue", async () => {
+  useBrowser.setState({ created: false });
+  await useBrowser.getState().open("x.fr");
+  expect(api.navigate).not.toHaveBeenCalled();
+  expect(useBrowser.getState().pending).toBe("https://x.fr");
+});
+
+test("recherche explicite, même pour un texte qui ressemble à une adresse", async () => {
+  await useBrowser.getState().searchWeb("doc.rust-lang.org");
+  expect(api.navigate).toHaveBeenCalledWith(searchUrl("doc.rust-lang.org"));
+});

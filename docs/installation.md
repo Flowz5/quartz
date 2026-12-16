@@ -6,6 +6,8 @@ Les fichiers d'installation sont sur la page des versions : <https://github.com/
 
 Quartz a besoin de WebKitGTK 4.1 : **Ubuntu 22.04**, **Debian 12**, **Linux Mint 21**, **Fedora 37** ou plus récents.
 
+Le navigateur intégré a besoin des greffons GStreamer « good » pour lire les vidéos et le son : les paquets `.deb`, `.rpm` et AUR les installent d'eux-mêmes. Avec l'AppImage, les installer à la main s'ils manquent : `sudo apt install gstreamer1.0-plugins-good` (Ubuntu, Mint, Debian), `sudo dnf install gstreamer1-plugins-good` (Fedora), `sudo pacman -S gst-plugins-good` (Arch). Sans eux, Quartz coupe le média du navigateur après le premier plantage et l'indique en bas de la page.
+
 | Système | Fichier | Installation |
 |---|---|---|
 | Ubuntu, Linux Mint, Debian | `Quartz_X.Y.Z_amd64.deb` | double-clic, ou `sudo apt install ./Quartz_X.Y.Z_amd64.deb` |

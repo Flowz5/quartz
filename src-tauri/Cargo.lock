@@ -3155,6 +3155,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "dotenvy",
+ "gtk",
  "ignore",
  "keyring-core",
  "notify-debouncer-full",
@@ -3176,6 +3177,7 @@ dependencies = [
  "trash",
  "ureq",
  "url",
+ "webkit2gtk",
  "window-vibrancy 0.6.0",
  "windows-native-keyring-store",
  "zbus-secret-service-keyring-store",

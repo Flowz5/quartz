@@ -27,6 +27,24 @@ vi.mock("./overlay", () => ({
   }),
 }));
 
+vi.mock("../browser/api", () => ({
+  supported: vi.fn(() => Promise.resolve(true)),
+  show: vi.fn(() => Promise.resolve()),
+  hide: vi.fn(() => Promise.resolve()),
+  navigate: vi.fn(() => Promise.resolve()),
+  reload: vi.fn(() => Promise.resolve()),
+  focusPage: vi.fn(() => Promise.resolve()),
+  onBrowserEvent: vi.fn(() => Promise.resolve(() => {})),
+}));
+
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    disconnect() {}
+  },
+);
+
 vi.mock("../settings/api", () => ({
   getMachineSettings: vi.fn(() => new Promise(() => {})),
   getSessionInfo: vi.fn(() => new Promise(() => {})),
@@ -68,7 +86,7 @@ test("cliquer sur une icône change de section", async () => {
   const user = userEvent.setup();
   render(<Shell />);
   await user.click(screen.getByRole("button", { name: "Navigateur" }));
-  expect(screen.getByRole("heading", { name: "Navigateur" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Adresse" })).toBeInTheDocument();
 });
 
 test("Ctrl+K remet le focus dans la palette", async () => {
@@ -98,10 +116,10 @@ test("taper affiche les résultats à la place de la section, vider la saisie la
   useShell.setState({ section: "browser" });
   render(<Shell />);
   await user.type(screen.getByRole("searchbox"), "navig");
-  expect(screen.queryByRole("heading", { name: "Navigateur" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Adresse" })).toBeNull();
   expect(screen.getByRole("option", { name: /Navigateur/ })).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Escape}");
-  expect(screen.getByRole("heading", { name: "Navigateur" })).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "Adresse" })).toBeVisible();
   expect(screen.queryByRole("listbox")).toBeNull();
 });
 
@@ -110,7 +128,7 @@ test("une saisie faite d'espaces garde la section", async () => {
   useShell.setState({ section: "browser" });
   render(<Shell />);
   await user.type(screen.getByRole("searchbox"), "   ");
-  expect(screen.getByRole("heading", { name: "Navigateur" })).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "Adresse" })).toBeVisible();
 });
 
 test("Accueil, saisie vide : Récents puis Sections", () => {
@@ -194,12 +212,13 @@ test("Tab puis Entrée lance l'action secondaire", async () => {
   expect(writeText).toHaveBeenCalledWith("333.333333333");
 });
 
-test("Entrée sans résultat ne fait rien", async () => {
+test("Entrée sur un texte sans résultat local : recherche sur le web", async () => {
   const user = userEvent.setup();
   render(<Shell />);
-  await user.type(screen.getByRole("searchbox"), "zzzzqq{Enter}");
-  expect(screen.getByText("Aucun résultat")).toBeVisible();
-  expect(useShell.getState().section).toBe("home");
+  await user.type(screen.getByRole("searchbox"), "zzzzqq");
+  expect(screen.getByText("Rechercher sur le web : zzzzqq")).toBeVisible();
+  await user.keyboard("{Enter}");
+  expect(useShell.getState().section).toBe("browser");
 });
 
 test("la confirmation reste visible après avoir vidé la saisie", async () => {
@@ -208,4 +227,19 @@ test("la confirmation reste visible après avoir vidé la saisie", async () => {
   render(<Shell />);
   act(() => usePalette.getState().showFlash("Ajouté à Inbox"));
   expect(screen.getByRole("status")).toHaveTextContent("Ajouté à Inbox");
+});
+
+test("focus de palette demandé (raccourci relayé par le navigateur)", async () => {
+  const user = userEvent.setup();
+  render(<Shell />);
+  await user.click(screen.getByRole("button", { name: "Notes" }));
+  act(() => useShell.getState().focusPalette());
+  expect(screen.getByRole("searchbox")).toHaveFocus();
+});
+
+test("Navigateur affiché : l'indication brève n'est pas dessinée par-dessus la page", async () => {
+  useShell.setState({ section: "browser" });
+  render(<Shell />);
+  act(() => usePalette.setState({ flash: "Copié" }));
+  expect(screen.queryByRole("status", { name: "Indication" })).toBeNull();
 });
