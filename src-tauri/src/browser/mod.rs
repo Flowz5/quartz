@@ -116,6 +116,12 @@ mod page {
             .initialization_script(logic::KEY_SCRIPT)
             .on_navigation(move |u| match logic::relayed_key(u.as_str()) {
                 Some(name) => {
+                    // Palette, adresse : le clavier revient à l'interface de Quartz.
+                    if matches!(name, "palette" | "address")
+                        && let Some(main) = a_nav.get_webview(crate::overlay::MAIN)
+                    {
+                        let _ = main.set_focus();
+                    }
                     let _ = a_nav.emit("browser://key", name);
                     false
                 }

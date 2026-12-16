@@ -7,6 +7,7 @@ import { initAgenda } from "./agenda/init";
 import { initGithub } from "./projects/github-store";
 import { initProjects } from "./projects/init";
 import { initUpdates } from "./update/init";
+import { initBrowser } from "./browser/init";
 import "./styles/theme.css";
 
 initAuth();
@@ -15,6 +16,7 @@ initAgenda();
 initGithub();
 initProjects();
 initUpdates();
+initBrowser();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

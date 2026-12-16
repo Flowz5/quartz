@@ -9,6 +9,9 @@ interface ShellState {
   query: string;
   /** Groupe des Paramètres vers lequel défiler (posé par la palette). */
   settingsTarget: SettingsGroupId | null;
+  /** Incrémenté pour redonner le focus à la palette (raccourci relayé par le navigateur). */
+  paletteFocus: number;
+  focusPalette(): void;
   setSection(id: SectionId): void;
   setQuery(q: string): void;
   openSettings(group: SettingsGroupId): void;
@@ -21,6 +24,8 @@ export const useShell = create<ShellState>()(
       section: "home",
       query: "",
       settingsTarget: null,
+      paletteFocus: 0,
+      focusPalette: () => set((s) => ({ paletteFocus: s.paletteFocus + 1 })),
       setSection: (section) => set({ section }),
       setQuery: (query) => set({ query }),
       openSettings: (group) => set({ section: "settings", settingsTarget: group }),
